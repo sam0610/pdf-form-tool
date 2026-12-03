@@ -786,7 +786,7 @@ body.fpainting .wf { display: none; }
     <div class="dtabs" id="dtabs" role="tablist" aria-label="已開啟檔案"></div>
     <div class="docname" id="docname"><b id="dn-name"></b><small id="dn-meta"></small></div>
     <span class="sp"></span>
-    <span class="ver" id="ver" title="軟件版本">v3.77.2</span>
+    <span class="ver" id="ver" title="軟件版本">v3.77.3</span>
     <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
   </header>
 
@@ -2362,7 +2362,32 @@ async function pickOpen() {   // Chrome / Edge:用檔案控制代碼開,之後�
 }
 
 /* 安裝成程式後,喺檔案總管「開啟方式」揀本程式:自動開啟嗰個 PDF(可直接覆蓋原檔) */
-if ('launchQueue' in window) window.launchQueue.setConsumer(async (lp) => { for (const h of (lp && lp.files) || []) { try { await openFile(await h.getFile(), h); } catch (e) { toast('開唔到檔案'); } } });
+/* 由電郵程式(例如 Spark)開:附件係暫存檔,可能未寫完、俾鎖住或者好快刪走 → 即刻讀晒入記憶體,失敗就等一陣再試 */
+async function readLaunchFile(h) {
+  let err;
+  for (let i = 0; i < 8; i++) {
+    try {
+      const f = await h.getFile();
+      const buf = await f.arrayBuffer();
+      if (buf.byteLength > 0) return new File([buf], f.name || h.name || 'file.pdf', { type: f.type || 'application/pdf', lastModified: f.lastModified });
+      err = new Error('檔案係空嘅(可能未寫完)');
+    } catch (e) { err = e; }
+    await new Promise((r) => setTimeout(r, 250 + i * 250));
+  }
+  throw err;
+}
+const launchErrMsg = (e) => {
+  const n = (e && e.name) || '';
+  const why = n === 'NotFoundError' ? '暫存檔已經俾刪走' : n === 'NotReadableError' ? '檔案俾其他程式鎖住' : n === 'NotAllowedError' || n === 'SecurityError' ? '冇權限讀取' : ((e && e.message) || n || '未知原因');
+  return '開唔到檔案(' + why + ')。可以先喺電郵程式「儲存」附件,再按開檔';
+};
+if ('launchQueue' in window) window.launchQueue.setConsumer(async (lp) => {
+  for (const h of (lp && lp.files) || []) {
+    let f;
+    try { f = await readLaunchFile(h); } catch (e) { console.error('launch file', e); toast(launchErrMsg(e), 9000); continue; }
+    try { await openFile(f, h); } catch (e) { console.error('launch open', e); toast(launchErrMsg(e), 9000); }
+  }
+});
 
 /* ------------------------------------------------------------------ 最近開啟(首頁):檔案控制代碼存喺瀏覽器 IndexedDB */
 const REC = { db: null, list: [] };
