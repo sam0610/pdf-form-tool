@@ -375,6 +375,9 @@ body.mkmode .mk.mu, .mk.mu { pointer-events: none; outline: none !important; cur
 #toast { position: fixed; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60;
   background: var(--ink); color: var(--panel); padding: 9px 16px; border-radius: 8px; max-width: calc(100vw - 32px); opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.on { opacity: 1; }
+#lqask { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 61; background: var(--panel); color: var(--ink); border: 1px solid var(--line, #ccc); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 12px 14px; display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); }
+#lqask button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line, #ccc); background: var(--panel); color: var(--ink); cursor: pointer; }
+#lqask button.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } #toast, .pcard canvas { transition: none; } }
 
 /* ---------- 窄螢幕:縮圖收埋,面板放喺文件下面 ---------- */
@@ -786,7 +789,7 @@ body.fpainting .wf { display: none; }
     <div class="dtabs" id="dtabs" role="tablist" aria-label="已開啟檔案"></div>
     <div class="docname" id="docname"><b id="dn-name"></b><small id="dn-meta"></small></div>
     <span class="sp"></span>
-    <span class="ver" id="ver" title="軟件版本">v3.77.3</span>
+    <span class="ver" id="ver" title="軟件版本">v3.77.4</span>
     <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
   </header>
 
@@ -2371,7 +2374,7 @@ async function readLaunchFile(h) {
       const buf = await f.arrayBuffer();
       if (buf.byteLength > 0) return new File([buf], f.name || h.name || 'file.pdf', { type: f.type || 'application/pdf', lastModified: f.lastModified });
       err = new Error('檔案係空嘅(可能未寫完)');
-    } catch (e) { err = e; }
+    } catch (e) { err = e; if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) break; }
     await new Promise((r) => setTimeout(r, 250 + i * 250));
   }
   throw err;
@@ -2381,10 +2384,31 @@ const launchErrMsg = (e) => {
   const why = n === 'NotFoundError' ? '暫存檔已經俾刪走' : n === 'NotReadableError' ? '檔案俾其他程式鎖住' : n === 'NotAllowedError' || n === 'SecurityError' ? '冇權限讀取' : ((e && e.message) || n || '未知原因');
   return '開唔到檔案(' + why + ')。可以先喺電郵程式「儲存」附件,再按開檔';
 };
+/* 冇讀取權限(例如 Spark 暫存檔):要用戶撳一下先可以要權限 */
+function launchAsk(h) {
+  const old = document.getElementById('lqask'); if (old) old.remove();
+  const bar = el('div'); bar.id = 'lqask';
+  bar.append(el('span', null, '要你允許先可以開「' + (h.name || 'PDF') + '」'));
+  const ok = el('button', 'pri', '允許讀取'), no = el('button', null, '取消');
+  bar.append(ok, no); document.body.append(bar);
+  no.onclick = () => bar.remove();
+  ok.onclick = async () => {
+    bar.remove();
+    try {
+      const st = h.requestPermission ? await h.requestPermission({ mode: 'read' }) : 'granted';
+      if (st !== 'granted') { toast('未允許讀取。可以直接由電郵程式將附件拖入本視窗', 9000); return; }
+      await openFile(await readLaunchFile(h), h);
+    } catch (e) { console.error('launch ask', e); toast(launchErrMsg(e).replace('可以先喺電郵程式「儲存」附件,再按開檔', 'Chrome 封鎖咗呢個暫存位置。請直接由電郵程式將附件拖入本視窗,或者先儲存附件再開'), 12000); }
+  };
+}
 if ('launchQueue' in window) window.launchQueue.setConsumer(async (lp) => {
   for (const h of (lp && lp.files) || []) {
     let f;
-    try { f = await readLaunchFile(h); } catch (e) { console.error('launch file', e); toast(launchErrMsg(e), 9000); continue; }
+    try { f = await readLaunchFile(h); } catch (e) {
+      console.error('launch file', e);
+      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) launchAsk(h); else toast(launchErrMsg(e), 9000);
+      continue;
+    }
     try { await openFile(f, h); } catch (e) { console.error('launch open', e); toast(launchErrMsg(e), 9000); }
   }
 });
