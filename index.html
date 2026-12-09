@@ -187,6 +187,11 @@ select, .inl select { padding: 4px 8px; border: 1px solid var(--line); border-ra
 .home .hcth { position: relative; aspect-ratio: 1 / 1.3; background: #fff; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); overflow: hidden; display: grid; place-items: center; color: var(--muted); }
 .home .hcth img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .home .hcb { position: absolute; right: 5px; top: 5px; font-size: 10px; background: #b34700; color: #fff; border-radius: 4px; padding: 0 5px; }
+.home .hcb.must { background: var(--accent); } .home .hcard.old .hcth > img, .home .hcard.old .hcth > svg { filter: grayscale(1); opacity: .55; } .home .hcm b { color: var(--accent); font-weight: 600; }
+.home .hrf { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); display: grid; place-items: center; padding: 0; cursor: pointer; flex: none; }
+.home .hrf:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } .home .hrf svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.home .hrf.spin { color: var(--accent); } .home .hrf.spin svg { animation: hrfspin 1s linear infinite; } @keyframes hrfspin { to { transform: rotate(360deg); } }
+.libv { font-size: 14px; } .libv s { color: var(--muted); } .libv b { color: var(--ok); }
 .home .hcn { font-weight: 600; font-size: 13px; line-height: 1.3; } .home .hcm { font-size: 11px; color: var(--muted); }
 @media (max-width: 700px) { .home .hlb { grid-template-columns: 1fr; } .home .hdeps { flex-direction: row; flex-wrap: wrap; position: static; } }
 .home .hr2 { position: relative; } .home .hx { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; } .home .hx:hover { border-color: var(--accent); } .home .hr2.hasx .hhd { padding-right: 44px; }
@@ -789,7 +794,7 @@ body.fpainting .wf { display: none; }
     <div class="dtabs" id="dtabs" role="tablist" aria-label="已開啟檔案"></div>
     <div class="docname" id="docname"><b id="dn-name"></b><small id="dn-meta"></small></div>
     <span class="sp"></span>
-    <span class="ver" id="ver" title="軟件版本">v3.77.4</span>
+    <span class="ver" id="ver" title="軟件版本">v3.78.0</span>
     <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
   </header>
 
@@ -2505,15 +2510,18 @@ try { LIB.pending = new URLSearchParams(location.search).get('tpl'); } catch (e)
 const libKey = (t) => String(t.tid || t.id);
 const libSeen = () => { try { return JSON.parse(localStorage.getItem('pdfform-libseen') || '{}'); } catch (e) { return {}; } };
 const libNew = (t) => { const v = libSeen()[libKey(t)]; return v != null && t.version > v; };
-async function libLoad() {
-  if (LIB.state === 'load') return; LIB.state = 'load';
+async function libLoad(manual) {
+  if (LIB.state === 'load') return; LIB.state = 'load'; manual = manual === true;
+  const prev = {}; for (const t of LIB.list) prev[libKey(t)] = t.version;
   if (!LIB.list.length) { try { const c = JSON.parse(localStorage.getItem('pdfform-lib') || 'null'); if (c && c.list) { LIB.list = c.list; LIB.t = c.t; } } catch (e) { /* ignore */ } }   // 先即刻顯示上次清單,背景更新
   if ((REC.view || 'recent') === 'lib') syncHome();
   try {
     const r = await fetch(LIB.base + 'data/index.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
     const arr = await r.json(); LIB.list = (Array.isArray(arr) ? arr : []).filter((x) => x.active === true && x.draft === false); LIB.t = Date.now(); LIB.state = 'ok';
     try { localStorage.setItem('pdfform-lib', JSON.stringify({ t: LIB.t, list: LIB.list })); } catch (e) { /* ignore */ }
+    if (manual) { const n = LIB.list.filter((t) => prev[libKey(t)] != null && t.version > prev[libKey(t)]).length; toast(n ? n + ' 份範本有新版' : '範本清單已經係最新', 3000); }
   } catch (e) {
+    if (manual) toast('連唔到範本庫,請檢查網絡', 3000);
     let c = null; try { c = JSON.parse(localStorage.getItem('pdfform-lib') || 'null'); } catch (e2) { /* ignore */ }
     if (c && c.list) { LIB.list = c.list; LIB.t = c.t; LIB.state = 'off'; } else { LIB.list = []; LIB.state = 'err'; }
   }
@@ -2539,18 +2547,32 @@ async function libFetch(t, onp) {
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog(tot ? Math.min(got / tot, 1) : null); }
   return new Blob(parts, { type: 'application/pdf' });
 }
-async function libOpen(t) {
+async function libOpen(t, upd) {   // 本機係舊版:唔俾開舊版,一定要更新(upd = 用戶已撳「更新」)
   const k = libKey(t), c = await libGet(k), mark = () => { try { const m = libSeen(); m[k] = t.version; localStorage.setItem('pdfform-libseen', JSON.stringify(m)); } catch (e) { /* ignore */ } };
   if (c && c.blob && c.ver >= t.version) { mark(); await openFile(new File([c.blob], t.name + '.pdf', { type: 'application/pdf' }), null); return; }   // 本機已有最新版:唔使上網
+  if (c && c.blob && !upd) { libAskUpd(t, c.ver); return; }
   if (LIB.busy) return; LIB.busy = true;
   try {
     const blob = await libFetch(t); await libPut(k, { ver: t.version, name: t.name, blob, t: Date.now() }); mark();
     await openFile(new File([blob], t.name + '.pdf', { type: 'application/pdf' }), null);
     if ((REC.view || 'recent') === 'lib') syncHome();
   } catch (e) {
-    if (c && c.blob) { toast('連唔到網絡,用本機存低嘅 v' + c.ver, 3500); await openFile(new File([c.blob], t.name + '.pdf', { type: 'application/pdf' }), null); }
+    if (c && c.blob) libUpdFail(t, c.ver);
     else toast('下載唔到範本(請檢查網絡),呢份未存喺本機', 3500);
-  } finally { LIB.busy = false; libProg(null); }
+  } finally { LIB.busy = false; libProg(null); libRefresh(); }
+}
+function libAskUpd(t, v) {
+  const A2 = S.api;
+  const { body, foot } = A2.openModal('「' + t.name + '」有新版'), vs = el('p', 'libv');
+  vs.append(el('s', '', '本機 v' + v), document.createTextNode(' → '), el('b', '', 'v' + t.version));
+  body.append(vs, el('p', 'hint', '舊版已停用,要更新先可以開。'));
+  foot.append(A2.mkBtn('取消', '', A2.closeModal), A2.mkBtn('更新並開啟', 'primary', () => { A2.closeModal(); libOpen(t, true); }));
+}
+function libUpdFail(t, v) {
+  const A2 = S.api;
+  const { body, foot } = A2.openModal('未能更新「' + t.name + '」');
+  body.append(el('p', 'hint', '連唔到網絡。舊版 v' + v + ' 已停用,請連線後再試。'));
+  foot.append(A2.mkBtn('關閉', '', A2.closeModal), A2.mkBtn('重試', 'primary', () => { A2.closeModal(); libOpen(t, true); }));
 }
 LIB.dl = {};
 const LI = {
@@ -2566,8 +2588,15 @@ function libIcoSet(b, t) {
   if (st === 'busy') { const c = 2 * Math.PI * 13, o = p == null ? c * 0.7 : c * (1 - p); h = '<svg class="ring' + (p == null ? ' ind' : '') + '" viewBox="0 0 30 30"><circle class="bg" cx="15" cy="15" r="13"/><circle class="fg" cx="15" cy="15" r="13" stroke-dasharray="' + c + '" stroke-dashoffset="' + o + '"/></svg>'; }
   b.innerHTML = h + '<svg viewBox="0 0 24 24">' + LI[st] + '</svg>';
 }
+function libCardSet(c, t) {   // 本機舊版:縮圖變灰 +「要更新」+「本機 vX → 新版 vY」
+  const old = libState(t) === 'old', v = libCm()[libKey(t)], th = c.querySelector('.hcth'), m = c.querySelector('.hcm');
+  c.classList.toggle('old', old); const bd = th.querySelector('.hcb'); if (bd) bd.remove();
+  if (old) th.append(el('span', 'hcb must', '要更新')); else if (libNew(t)) th.append(el('span', 'hcb', '新版'));
+  m.textContent = ''; if (old) m.append(el('b', '', '本機 v' + v + ' → 新版 v' + t.version)); else m.textContent = 'v' + t.version + (t.field_count ? ' · ' + t.field_count + ' 個欄位' : '');
+}
 function libRefresh() {
   for (const b of document.querySelectorAll('.home .hdl[data-k]')) { const t = LIB.list.find((x) => libKey(x) === b.dataset.k); if (t) libIcoSet(b, t); }
+  for (const c of document.querySelectorAll('.home .hcard[data-k]')) { const t = LIB.list.find((x) => libKey(x) === c.dataset.k); if (t) libCardSet(c, t); }
   const n = LIB.list.filter((t) => { const s = libState(t); return s === 'none' || s === 'old'; }).length, a = document.querySelector('.home .hall');
   if (a) { a.textContent = n ? '全部下載(' + n + ')' : '全部已存本機'; a.disabled = !n || LIB.bulk; }
 }
@@ -2603,9 +2632,12 @@ function libIco(t) {
 function libRows(box) {
   box.textContent = ''; const q = (REC.q || '').trim().toLowerCase(), all = LIB.list, st = el('div', 'hls');
   if (LIB.state === 'load' && !all.length) { st.textContent = '正在讀取最新範本清單…'; box.append(st); return; }
-  if (LIB.state === 'load') st.append(el('span', 'hpill', '更新中…'), el('span', '', '先顯示上次嘅清單'));
-  else if (LIB.state === 'ok') { st.append(el('span', 'hpill ok', '已連線'), el('span', '', '範本庫 · 共 ' + all.length + ' 份最新版')); }
-  else if (LIB.state === 'off') { const rt = el('button', 'hpill new', '離線 · 重試'); rt.type = 'button'; rt.addEventListener('click', libLoad); st.append(rt, el('span', '', '顯示 ' + new Date(LIB.t).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 嘅清單')); }
+  const tm = () => new Date(LIB.t).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const rf = el('button', 'hrf' + (LIB.state === 'load' ? ' spin' : '')); rf.type = 'button'; rf.title = rf.ariaLabel = LIB.state === 'load' ? '讀取中…' : '重新讀取範本清單'; rf.disabled = LIB.state === 'load';
+  rf.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'; rf.addEventListener('click', () => libLoad(true));
+  if (LIB.state === 'load') st.append(el('span', 'hpill', '更新中…'), el('span', '', '先顯示上次嘅清單'), rf);
+  else if (LIB.state === 'ok') { st.append(el('span', 'hpill ok', '已連線'), el('span', '', '範本庫 · 共 ' + all.length + ' 份最新版 · ' + tm() + ' 更新'), rf); }
+  else if (LIB.state === 'off') { const rt = el('button', 'hpill new', '離線 · 重試'); rt.type = 'button'; rt.addEventListener('click', libLoad); st.append(rt, el('span', '', '顯示 ' + tm() + ' 嘅清單')); }
   else if (LIB.state === 'err') { const rt = el('button', 'hpill new', '重試'); rt.type = 'button'; rt.addEventListener('click', libLoad); st.append(rt, el('span', '', '讀取唔到範本庫,請檢查網絡')); }
   { const ab = el('button', 'hall'); ab.type = 'button'; ab.addEventListener('click', libAll); st.append(ab); }
   box.append(st); if (!all.length) { setTimeout(libRefresh, 0); return; }
@@ -2634,8 +2666,7 @@ function libRows(box) {
   for (const t of list) {
     const c = el('div', 'hcard' + (LIB.sel === libKey(t) ? ' sel' : '')); c.tabIndex = 0; c.setAttribute('role', 'button'); c.title = t.name + (t.note ? ' — ' + t.note : '');
     const th = el('div', 'hcth'); if (t.thumb_path) { const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = LIB.base + encodeURI(t.thumb_path); im.addEventListener('error', () => { im.remove(); th.innerHTML = hsvg('doc', 22); }); th.append(im); } else th.innerHTML = hsvg('doc', 22);
-    if (libNew(t)) th.append(el('span', 'hcb', '新版'));
-    th.append(libIco(t)); c.append(th, el('div', 'hcn', t.name), el('div', 'hcm', 'v' + t.version + (t.field_count ? ' · ' + t.field_count + ' 個欄位' : '')));
+    c.dataset.k = libKey(t); th.append(libIco(t)); c.append(th, el('div', 'hcn', t.name), el('div', 'hcm')); libCardSet(c, t);
     c.addEventListener('click', () => libOpen(t)); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); libOpen(t); } }); grid.append(c);
   }
   wrap.append(dl, grid); box.append(wrap); setTimeout(libRefresh, 0);
@@ -3138,6 +3169,7 @@ function openModal(title, opts = {}) {
 }
 function closeModal() { M.back.hidden = true; M.body.textContent = ''; M.foot.textContent = ''; if (M.onClose) { const f = M.onClose; M.onClose = null; f(); } }
 $('#md-x').addEventListener('click', closeModal);
+A.openModal = openModal; A.closeModal = closeModal; A.mkBtn = mkBtn;   // 俾第一個 script(範本庫)用
 M.back.addEventListener('pointerdown', (e) => { if (e.target === M.back && !S.busy) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !M.back.hidden) closeModal(); });
 const field = (label, node) => { const g = el('label', 'form-g'); g.append(el('span', '', label), node); return g; };
