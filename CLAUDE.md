@@ -13,7 +13,8 @@ PDF編輯器：公司內部用嘅 PDF 編輯器，係單一檔案嘅 vanilla-JS 
 ## 發版
 1. 用 Playwright 測試，講清楚邊啲測咗、邊啲冇測（真 iPhone、真 Windows、Safari 測唔到）。
 2. 版本號要改兩處：`index.html` 入面嘅 `title="軟件版本">vX.Y.Z`，同 `sw.js` 嘅 `CACHE = 'pdfform-vX.Y.Z'`。唔改 `sw.js` 嘅話，用戶攞唔到新版。
-3. commit 訊息格式：`vX.Y.Z: 改咗乜`（中文）。同步 Artifact 就用 `同步 Artifact vX.Y.Z:簡述`。
+3. commit 訊息格式：`vX.Y.Z: 改咗乜`（中文）。
+4. 唔再維護 claude.ai Artifact 版本，唔使同步。正式版本只有 GitHub Pages。
 
 ## 檔案結構
 - `index.html`：全部程式（約 5,200 行，包括 CSS、HTML 同幾個 `<script>`）
@@ -21,6 +22,12 @@ PDF編輯器：公司內部用嘅 PDF 編輯器，係單一檔案嘅 vanilla-JS 
 - `manifest.webmanifest`：PWA 設定（用 file_handlers 開 .pdf）
 - `lib/`：pdf-lib、pdf.js、qpdf（wasm，解密用）、jszip、xlsx
 - `tests/regress.py`：回歸測試
+
+## 範本庫（formlib）
+- 姊妹 repo `sam0610/formlib`，經 GitHub Pages 公開：`https://sam0610.github.io/formlib/`。
+- `libLoad()` 讀 `data/index.json`，只顯示 `active === true && draft === false`；清單 cache 喺 localStorage `pdfform-lib`，離線用返上次清單。
+- `libOpen(t)`：IndexedDB（`lib` store）有同版或更新版就直接開，否則 `libFetch()` 下載 `t.file_path` 再存本機；網絡失敗就用本機舊版。
+- 用 `tid`（冇就 `id`）做 key，`version` 比較新舊；網址 `?tpl=<id>` 可以直接開指定範本。
 
 ## index.html 重點（用函數名搵，行號會變）
 - 全域狀態 `S` = `window.__app`，對外函數喺 `S.api`。
