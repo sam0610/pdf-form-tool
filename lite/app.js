@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.1.0';
+const VER = 'v0.1.1';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -780,6 +780,29 @@ function fitPage() { const st = $('#stage'), e = S.pages[S.cur]; if (!e) return;
 $('#z-in').onclick = () => setZoom(S.z * 1.2); $('#z-out').onclick = () => setZoom(S.z / 1.2);
 $('#z-val').onclick = (ev) => menu(ev.currentTarget, [{ label: '符合闊度', fn: fitWidth }, { label: '符合頁面', fn: fitPage }, { label: '100%', fn: () => setZoom(1) }]);
 $('#stage').addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(S.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
+{ // 兩指縮放:只縮放 PDF,唔好成個介面放大。捏住時用 CSS 預覽,放手先重畫
+  const st = $('#stage'), pg = $('#pages'); let p0 = null, k = 1;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  const mid = (t) => { const r = st.getBoundingClientRect(); return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top]; };
+  st.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 2 || !S.pages.length) return;
+    if (S.edit) finishEdit();
+    const [mx, my] = mid(e.touches); p0 = { d: dist(e.touches), z: S.z, mx, my, ax: st.scrollLeft + mx - pg.offsetLeft, ay: st.scrollTop + my - pg.offsetTop }; k = 1;
+    pg.style.transformOrigin = `${p0.ax}px ${p0.ay}px`;
+  }, { passive: true });
+  st.addEventListener('touchmove', (e) => {
+    if (!p0) return; if (e.touches.length !== 2) return; e.preventDefault();
+    k = clamp(p0.z * dist(e.touches) / p0.d, 0.25, 5) / p0.z; pg.style.transform = `scale(${k})`;
+  }, { passive: false });
+  const end = (e) => {
+    if (!p0 || e.touches.length >= 2) return; const q = p0; p0 = null; pg.style.transform = ''; pg.style.transformOrigin = '';
+    if (Math.abs(k - 1) < 0.01) return; setZoom(q.z * k, false);
+    st.scrollLeft = q.ax * k + pg.offsetLeft - q.mx; st.scrollTop = q.ay * k + pg.offsetTop - q.my;
+  };
+  st.addEventListener('touchend', end, { passive: true }); st.addEventListener('touchcancel', end, { passive: true });
+}
+// iPhone Safari:擋住成頁縮放手勢(PDF 用上面自己嘅縮放)
+for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, (e) => e.preventDefault());
 function goPage(i, instant) { const d = $$('.pg')[i]; if (!d) return; $('#stage').scrollTo({ top: d.offsetTop - 8, behavior: instant ? 'auto' : 'smooth' }); setCur(i); }
 function setCur(i) { if (i < 0 || i === S.cur) return; S.cur = i; updCur(); }
 function updCur() { $('#pgno').textContent = S.pages.length ? `${S.cur + 1} / ${S.pages.length}` : '—'; $$('.th').forEach((th, k) => th.classList.toggle('cur', k === S.cur)); const th = $$('.th')[S.cur]; if (th && !$('#rail').hidden) { const b = $('#thumbs'), r = th.getBoundingClientRect(), br = b.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) th.scrollIntoView({ block: 'nearest' }); } }
