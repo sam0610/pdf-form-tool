@@ -1,5 +1,5 @@
 /* NXPDF-Lite 離線快取:改版時要改 CACHE */
-const CACHE = 'nxpdf-lite-v0.1.1';
+const CACHE = 'nxpdf-lite-v0.1.2';
 const ASSETS = ['./', './index.html', './app.js', './pdfw.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   '../lib/pdf.min.js', '../lib/pdf.worker.min.js', '../lib/qpdf.js', '../lib/qpdf.wasm', '../lib/jszip.min.js', '../lib/xlsx.full.min.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

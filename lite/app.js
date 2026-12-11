@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.1.1';
+const VER = 'v0.1.2';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -68,7 +68,7 @@ function menu(at, items) {
     if (it === '-') { m.append(el('hr')); continue; } if (!it) continue;
     const b = el('button'); b.type = 'button'; if (it.icon) b.innerHTML = it.icon;
     const s = el('span', '', it.label); if (it.sub) s.append(el('small', '', it.sub)); b.append(s);
-    if (it.disabled) b.disabled = true; b.onclick = () => { closeMenu(); it.fn(); }; m.append(b);
+    if (it.cls) b.className = it.cls; if (it.disabled) b.disabled = true; b.onclick = () => { closeMenu(); it.fn(); }; m.append(b);
   }
   document.body.append(m); menuEl = m;
   const r = at.getBoundingClientRect ? at.getBoundingClientRect() : { left: at.x, right: at.x, top: at.y, bottom: at.y };
@@ -1075,13 +1075,13 @@ $('#b-home').onclick = () => { if (!S.pages.length) return; S.homeOpen = !S.home
 
 /* ================================================================ 更多:搜尋、常用資料、清除、壓縮、批量、頁碼 */
 $('#b-more').onclick = (e) => menu(e.currentTarget, [
+  S.pages.length ? { label: '關閉檔案', cls: 'close', icon: '<b class="mx">✕</b>', fn: closeDoc } : null, S.pages.length ? '-' : null,
   { label: '搜尋文字', sub: 'Ctrl+F', disabled: !S.pages.length, fn: searchDlg },
   { label: '常用資料', sub: '姓名、員工編號… 填表時揀', fn: profDlg },
   { label: '加入頁碼', disabled: !S.pages.length, fn: addPageNums },
   { label: '清除全部填寫', disabled: !S.pages.length, fn: clearAll }, '-',
   { label: '壓縮檔案', disabled: !S.pages.length, fn: compressDlg },
   { label: '批量填寫', sub: '用 CSV / Excel 一次過出多份', disabled: !S.pages.length, fn: batchDlg }, '-',
-  { label: '關閉檔案', disabled: !S.pages.length, fn: closeDoc },
   { label: '關於 NXPDF-Lite ' + VER, fn: () => { const { body, foot } = modal('NXPDF-Lite ' + VER); body.append(el('p', '', '簡化版 PDF 編輯器。全部喺本機處理,檔案唔會上載。'), el('p', 'hint', '引擎:pdf.js(顯示)+ qpdf(填表、頁面、合併、解密修復)。唔使用 pdf-lib。')); foot.append(btn('關閉', 'p', closeModal)); } }]);
 async function closeDoc() { if (!(await confirmDiscard())) return; await clearDraft(); resetDoc(); $('#pages').textContent = ''; $('#thumbs').textContent = ''; showFmt(); updUI(); renderHome(); }
 async function clearAll() {
