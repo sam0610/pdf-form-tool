@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.2.0';
+const VER = 'v0.3.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -137,8 +137,9 @@ async function normalize(bytes, name) {
 const rgbHex = (c) => (c && c.length >= 3 ? '#' + [0, 1, 2].map((i) => Math.round(c[i]).toString(16).padStart(2, '0')).join('') : '#000000');
 function fType(a) { if (a.fieldType === 'Tx') return 'text'; if (a.fieldType === 'Ch') return 'choice'; if (a.fieldType === 'Btn') { if (a.checkBox) return 'check'; if (a.radioButton) return 'radio'; } return null; }
 async function loadSrc(bytes, name) {
+  const nx = await takeNx(bytes); if (nx) bytes = nx.bytes;
   const pdf = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
-  const src = { bytes, pdf, name: name || '', pages: [], annots: [], fields: {}, sig: false, xfa: !!pdf.isPureXfa, tc: [] };
+  const src = { bytes, pdf, name: name || '', pages: [], annots: [], fields: {}, sig: false, xfa: !!pdf.isPureXfa, tc: [], nx: nx ? nx.items : [] };
   for (let i = 1; i <= pdf.numPages; i++) src.pages.push(await pdf.getPage(i));
   for (let i = 0; i < src.pages.length; i++) {
     let an = []; try { an = await src.pages[i].getAnnotations({ intent: 'display' }); } catch (e) { console.warn(e); }
@@ -207,8 +208,10 @@ async function openDoc(bytes, name, handle) {
     await clearDraft(); resetDoc();
     S.srcs = [src]; S.name = name; S.fh = handle || null;
     S.pages = src.pages.map((p, i) => ({ uid: uid(), src: 0, idx: i, rot: 0 }));
+    const nAdopt = adoptNx(0, S.pages);
     S.last = snap(); showDoc(); fitWidth();
     const warn = [];
+    if (nAdopt) warn.push(`已還原 ${nAdopt} 個之前加嘅文字/線條,可以照改`);
     if (src.xfa) warn.push('呢份係 XFA 表單,本程式只可以加文字/簽名,唔可以填 XFA 欄位');
     if (src.sig) warn.push('呢份有數碼簽署,儲存後簽署會失效');
     if (n.raw) warn.push('呢份 PDF 結構有問題,儲存時可能失敗(可改用「圖像版 PDF」)');
@@ -236,7 +239,7 @@ async function addFiles(files, after) {
     for (const [b, nm] of srcBytes) {
       const src = await loadSrc(b, nm), si = S.srcs.push(src) - 1;
       const add = src.pages.map((p, i) => ({ uid: uid(), src: si, idx: i, rot: 0 }));
-      S.pages.splice(at + 1, 0, ...add); at += add.length;
+      S.pages.splice(at + 1, 0, ...add); at += add.length; adoptNx(si, add);
     }
     commit(); renderAll(); toast('已加入 ' + files.length + ' 個檔案');
   });
@@ -836,26 +839,80 @@ function pdfDate(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0'), tz = -d.getTimezoneOffset(), a = Math.abs(tz);
   return `D:${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${tz >= 0 ? '+' : '-'}${p(Math.floor(a / 60))}'${p(a % 60)}'`;
 }
+/* 註解框 = 物件框 + 線寬/箭咀位(畫面座標) */
+function annBox(o) {
+  const pad = o.t === 'arrow' ? Math.max(8, o.lw * 4.5) : o.t === 'text' ? 0 : (o.lw || 1) / 2 + (o.t === 'ink' || o.t === 'line' ? 1 : 0);
+  return { x: o.x - pad, y: o.y - pad, w: o.w + 2 * pad, h: o.h + 2 * pad, pad };
+}
+function annRect(b, vp) {
+  const cs = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => vp.convertToPdfPoint(x, y));
+  return [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))];
+}
+const pdfStr = (v) => {
+  if (typeof v !== 'string') return null; if (v.startsWith('u:')) return v.slice(2);
+  if (v.startsWith('b:')) { const h = v.slice(2), u = new Uint8Array(h.length / 2).map((_, i) => parseInt(h.substr(i * 2, 2), 16));
+    return u[0] === 0xfe && u[1] === 0xff ? new TextDecoder('utf-16be').decode(u.subarray(2)) : String.fromCharCode(...u); }
+  return v;
+};
+function pageKeysOf(objs, cur) {
+  const keys = [], walk = (k, g) => { const d = cur(k); if (!d || g > 60) return; if (Array.isArray(d['/Kids'])) d['/Kids'].forEach((r) => walk('obj:' + r, g + 1)); else keys.push(k); };
+  walk('obj:' + cur('obj:' + objs.trailer.value['/Root'])['/Pages'], 0); return keys;
+}
+/* 開檔:搵出 Lite 自己存嘅註解(有 /NXObj),由 PDF 拎走(唔會畫兩次、再存唔會重複),交返做可改物件 */
+async function takeNx(bytes) {
+  const raw = new TextDecoder('latin1').decode(bytes); if (!raw.includes('/NXObj') && !raw.includes('/ObjStm')) return null;
+  let j; try { j = await qjson(bytes); } catch (e) { console.warn('takeNx', e); return null; }
+  const objs = j.qpdf[1], upd = {}, items = [], cur = (k) => (upd[k] ? upd[k].value : objs[k] && objs[k].value);
+  let keys; try { keys = pageKeysOf(objs, cur); } catch (e) { return null; }
+  keys.forEach((pk, pi) => {
+    const pd = cur(pk), old = pd && pd['/Annots'], arr = typeof old === 'string' ? cur('obj:' + old) : old; if (!Array.isArray(arr)) return;
+    const keep = [];
+    for (const a of arr) {
+      const d = typeof a === 'string' ? cur('obj:' + a) : a; let o = null;
+      try { o = d && JSON.parse(pdfStr(d['/NXObj'])); } catch (e) { o = null; }
+      if (o && isAnnot(o) && Array.isArray(d['/Rect'])) items.push({ pi, o, rect: d['/Rect'], contents: pdfStr(d['/Contents']) }); else keep.push(a);
+    }
+    if (keep.length !== arr.length) upd[pk] = { value: Object.assign({}, pd, { '/Annots': keep }) };
+  });
+  if (!items.length) return null;
+  const json = JSON.stringify({ qpdf: [{ jsonversion: 2, pushedinheritedpageresources: false, calledgetallpages: false, maxobjectid: j.qpdf[0].maxobjectid }, upd] });
+  const r = await qpdf(['/i.pdf', '--update-from-json=/u.json', '/o.pdf'], { '/i.pdf': bytes, '/u.json': new TextEncoder().encode(json) }, ['/o.pdf']);
+  if (r.rc === 2 || !r.out['/o.pdf']) { console.warn('takeNx', r.log); return null; }
+  return { bytes: r.out['/o.pdf'], items };
+}
+/* 將 takeNx 搵到嘅註解變返物件;如果喺其他 app 搬過/改過大細/改過字,跟返 PDF 入面嘅版本 */
+function adoptNx(si, ents) {
+  const src = S.srcs[si]; let n = 0; if (!src.nx || !src.nx.length) return 0;
+  for (const it of src.nx) {
+    const e = ents.find((x) => x.src === si && x.idx === it.pi); if (!e) continue;
+    const vp = vpOf(e), o = Object.assign({}, it.o, { id: uid(), page: e.uid }), b = annBox(o), exp = annRect(b, vp);
+    if (it.rect.some((v, i) => Math.abs(v - exp[i]) > 0.5)) {
+      const [x1, y1, x2, y2] = vp.convertToViewportRectangle(it.rect), nb = { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+      const dx = nb.x - b.x, dy = nb.y - b.y; o.x += dx; o.y += dy; if (o.pts) o.pts = o.pts.map((p) => [p[0] + dx, p[1] + dy]);
+      if (o.t === 'rect' || o.t === 'ellipse' || (o.t === 'text' && o.box)) { o.w = Math.max(2, o.w + nb.w - b.w); o.h = Math.max(2, o.h + nb.h - b.h); if (o.t === 'text') o.bh = o.h; }
+    }
+    if (o.t === 'text' && it.contents != null) { const t = it.contents.replace(/\r\n?/g, '\n'); if (t !== o.text) { o.text = t; fitText(o); } }
+    S.objs.push(o); n++;
+  }
+  src.nx = []; return n;
+}
 async function addAnnots(bytes, ents) {
   const jobs = ents.map((e, k) => ({ e, k, list: S.objs.filter((o) => o.page === e.uid && isAnnot(o)) })).filter((j) => j.list.length);
   if (!jobs.length) return bytes;
   const j = await qjson(bytes), objs = j.qpdf[1], upd = {}; let next = j.qpdf[0].maxobjectid + 1;
   const cur = (k) => (upd[k] ? upd[k].value : objs[k] && objs[k].value);
   const N = (v) => Number(num(v)), ref = (k) => k.slice(4), nk = () => `obj:${next++} 0 R`, now = 'u:' + pdfDate();
-  const pageKeys = [], walk = (k, g) => { const d = cur(k); if (!d || g > 60) return; if (Array.isArray(d['/Kids'])) d['/Kids'].forEach((r) => walk('obj:' + r, g + 1)); else pageKeys.push(k); };
-  walk('obj:' + cur('obj:' + objs.trailer.value['/Root'])['/Pages'], 0);
+  const pageKeys = pageKeysOf(objs, cur);
   if (pageKeys.length !== ents.length) throw new Error(`加註解失敗:頁數唔啱(${pageKeys.length} ≠ ${ents.length})`);
   const stream = (dict, data) => ({ stream: { dict, data } });
   for (const { e, k, list } of jobs) {
     const pk = pageKeys[k], vp = vpOf(e), P = (x, y) => vp.convertToPdfPoint(x, y), refs = [];
     for (const o of list) {
-      const pad = o.t === 'arrow' ? Math.max(8, o.lw * 4.5) : o.t === 'text' ? 0 : (o.lw || 1) / 2 + (o.t === 'ink' || o.t === 'line' ? 1 : 0);
-      const b = { x: o.x - pad, y: o.y - pad, w: o.w + 2 * pad, h: o.h + 2 * pad };
+      const b = annBox(o), pad = b.pad;
       /* 外觀用本地座標:原點 = 框左下角(按畫面方向),y 向上;/Matrix 轉返做頁面方向(處理 /Rotate) */
       const o0 = P(b.x, b.y + b.h), ex = P(b.x + 1, b.y + b.h), ey = P(b.x, b.y + b.h - 1);
       const mtx = [ex[0] - o0[0], ex[1] - o0[1], ey[0] - o0[0], ey[1] - o0[1], 0, 0].map(N);
-      const cs = [P(b.x, b.y), P(b.x + b.w, b.y), P(b.x, b.y + b.h), P(b.x + b.w, b.y + b.h)];
-      const rect = [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))].map(N);
+      const rect = annRect(b, vp).map(N);
       const L = (p) => `${num(p[0] - b.x)} ${num(b.y + b.h - p[1])}`, U = (p) => P(p[0], p[1]).map(N);
       const col = (o.color || '#000000').replace('#', ''), C = [0, 2, 4].map((i) => N(parseInt(col.slice(i, i + 2), 16) / 255));
       const d = { '/Type': '/Annot', '/Rect': rect, '/F': 4, '/P': ref(pk), '/NM': 'u:nx-' + o.id, '/M': now, '/CreationDate': now, '/C': C, '/NXObj': 'u:' + JSON.stringify(o) };
