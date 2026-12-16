@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.1.2';
+const VER = 'v0.2.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -828,13 +828,80 @@ async function urlImage(url) {
   const r = canvasRGBA(cv); if (!r.alpha) { const jpeg = new Uint8Array(await (await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer()); return { w: cv.width, h: cv.height, jpeg }; }
   return r;
 }
+/* 註解:打字、畫線、方框、圓形、箭咀存做 PDF 標準註解(唔壓平),其他 PDF app 可以揀、搬、改、刪。
+   遮蓋、圖片/簽名、剔號照舊畫死落頁面(疊加層)。 */
+const ANNOT_T = new Set(['text', 'ink', 'rect', 'ellipse', 'line', 'arrow']);
+const isAnnot = (o) => ANNOT_T.has(o.t);
+function pdfDate(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0'), tz = -d.getTimezoneOffset(), a = Math.abs(tz);
+  return `D:${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${tz >= 0 ? '+' : '-'}${p(Math.floor(a / 60))}'${p(a % 60)}'`;
+}
+async function addAnnots(bytes, ents) {
+  const jobs = ents.map((e, k) => ({ e, k, list: S.objs.filter((o) => o.page === e.uid && isAnnot(o)) })).filter((j) => j.list.length);
+  if (!jobs.length) return bytes;
+  const j = await qjson(bytes), objs = j.qpdf[1], upd = {}; let next = j.qpdf[0].maxobjectid + 1;
+  const cur = (k) => (upd[k] ? upd[k].value : objs[k] && objs[k].value);
+  const N = (v) => Number(num(v)), ref = (k) => k.slice(4), nk = () => `obj:${next++} 0 R`, now = 'u:' + pdfDate();
+  const pageKeys = [], walk = (k, g) => { const d = cur(k); if (!d || g > 60) return; if (Array.isArray(d['/Kids'])) d['/Kids'].forEach((r) => walk('obj:' + r, g + 1)); else pageKeys.push(k); };
+  walk('obj:' + cur('obj:' + objs.trailer.value['/Root'])['/Pages'], 0);
+  if (pageKeys.length !== ents.length) throw new Error(`加註解失敗:頁數唔啱(${pageKeys.length} ≠ ${ents.length})`);
+  const stream = (dict, data) => ({ stream: { dict, data } });
+  for (const { e, k, list } of jobs) {
+    const pk = pageKeys[k], vp = vpOf(e), P = (x, y) => vp.convertToPdfPoint(x, y), refs = [];
+    for (const o of list) {
+      const pad = o.t === 'arrow' ? Math.max(8, o.lw * 4.5) : o.t === 'text' ? 0 : (o.lw || 1) / 2 + (o.t === 'ink' || o.t === 'line' ? 1 : 0);
+      const b = { x: o.x - pad, y: o.y - pad, w: o.w + 2 * pad, h: o.h + 2 * pad };
+      /* 外觀用本地座標:原點 = 框左下角(按畫面方向),y 向上;/Matrix 轉返做頁面方向(處理 /Rotate) */
+      const o0 = P(b.x, b.y + b.h), ex = P(b.x + 1, b.y + b.h), ey = P(b.x, b.y + b.h - 1);
+      const mtx = [ex[0] - o0[0], ex[1] - o0[1], ey[0] - o0[0], ey[1] - o0[1], 0, 0].map(N);
+      const cs = [P(b.x, b.y), P(b.x + b.w, b.y), P(b.x, b.y + b.h), P(b.x + b.w, b.y + b.h)];
+      const rect = [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))].map(N);
+      const L = (p) => `${num(p[0] - b.x)} ${num(b.y + b.h - p[1])}`, U = (p) => P(p[0], p[1]).map(N);
+      const col = (o.color || '#000000').replace('#', ''), C = [0, 2, 4].map((i) => N(parseInt(col.slice(i, i + 2), 16) / 255));
+      const d = { '/Type': '/Annot', '/Rect': rect, '/F': 4, '/P': ref(pk), '/NM': 'u:nx-' + o.id, '/M': now, '/CreationDate': now, '/C': C, '/NXObj': 'u:' + JSON.stringify(o) };
+      const res = {}; let c = '';
+      if (o.t === 'text') {
+        const im = await textImage(textLines(o), o, o.w, o.h, 4), ik = nk(), dict = { '/Type': '/XObject', '/Subtype': '/Image', '/Width': im.w, '/Height': im.h, '/ColorSpace': '/DeviceRGB', '/BitsPerComponent': 8, '/Filter': '/FlateDecode' };
+        if (im.alpha) { const sk = nk(); dict['/SMask'] = ref(sk); upd[sk] = stream({ '/Type': '/XObject', '/Subtype': '/Image', '/Width': im.w, '/Height': im.h, '/ColorSpace': '/DeviceGray', '/BitsPerComponent': 8, '/Filter': '/FlateDecode' }, b64(await PDFW.deflate(im.alpha))); }
+        upd[ik] = stream(dict, b64(await PDFW.deflate(im.rgb)));
+        res['/XObject'] = { '/Im0': ref(ik) }; c = `q ${num(b.w)} 0 0 ${num(b.h)} 0 0 cm /Im0 Do Q`;
+        Object.assign(d, { '/Subtype': '/FreeText', '/Contents': 'u:' + o.text, '/DA': `u:/Helv ${num(o.fs)} Tf ${rgbOf(o.color)} rg`, '/Q': 0, '/BS': { '/W': 0 },
+          '/DS': `u:font: ${o.bold ? 'bold ' : ''}${num(o.fs)}pt sans-serif; color:${o.color}` });
+        delete d['/C']; if (!o.box) d['/IT'] = '/FreeTextTypewriter';
+      } else if (o.t === 'ink') {
+        let g = ''; if (o.hl) { res['/ExtGState'] = { '/GH': { '/Type': '/ExtGState', '/ca': 0.4, '/CA': 0.4, '/BM': '/Multiply' } }; g = '/GH gs '; }
+        c = `q ${g}${rgbOf(o.color)} RG ${num(o.lw)} w ${o.hl ? 0 : 1} J 1 j ` + o.pts.map((p, i) => `${L(p)} ${i ? 'l' : 'm'}`).join(' ') + ' S Q';
+        Object.assign(d, { '/Subtype': '/Ink', '/InkList': [o.pts.flatMap(U)], '/BS': { '/W': N(o.lw) } });
+      } else if (o.t === 'rect' || o.t === 'ellipse') {
+        const x = pad, y = pad, w = o.w, h = o.h;
+        if (o.t === 'rect') c = `q ${rgbOf(o.color)} RG ${num(o.lw)} w ${num(x)} ${num(y)} ${num(w)} ${num(h)} re S Q`;
+        else c = `q ${rgbOf(o.color)} RG ${num(o.lw)} w ${ellipse(x + w / 2, y + h / 2, w / 2, h / 2)} S Q`;
+        Object.assign(d, { '/Subtype': o.t === 'rect' ? '/Square' : '/Circle', '/BS': { '/W': N(o.lw) } });
+      } else {
+        const [a, z] = o.pts; c = `q ${rgbOf(o.color)} RG ${num(o.lw)} w 1 J ${L(a)} m ${L(z)} l S Q`;
+        if (o.t === 'arrow') c += ` q ${rgbOf(o.color)} rg ${arrowHead(a, z, o.lw).map((p, i) => `${L(p)} ${i ? 'l' : 'm'}`).join(' ')} h f Q`;
+        Object.assign(d, { '/Subtype': '/Line', '/L': [...U(a), ...U(z)], '/BS': { '/W': N(o.lw) }, '/LE': ['/None', o.t === 'arrow' ? '/ClosedArrow' : '/None'] });
+        if (o.t === 'arrow') d['/IC'] = C;
+      }
+      const apk = nk(); upd[apk] = stream({ '/Type': '/XObject', '/Subtype': '/Form', '/BBox': [0, 0, N(b.w), N(b.h)], '/Matrix': mtx, '/Resources': res }, btoa(c));
+      d['/AP'] = { '/N': ref(apk) };
+      const ak = nk(); upd[ak] = { value: d }; refs.push(ref(ak));
+    }
+    const pd = cur(pk), old = pd['/Annots'], arr = typeof old === 'string' ? (cur('obj:' + old) || []) : (old || []);
+    upd[pk] = { value: Object.assign({}, pd, { '/Annots': [...arr, ...refs] }) };
+  }
+  const json = JSON.stringify({ qpdf: [{ jsonversion: 2, pushedinheritedpageresources: false, calledgetallpages: false, maxobjectid: next - 1 }, upd] });
+  const r = await qpdf(['/i.pdf', '--update-from-json=/u.json', '/o.pdf'], { '/i.pdf': bytes, '/u.json': new TextEncoder().encode(json) }, ['/o.pdf']);
+  if (r.rc === 2 || !r.out['/o.pdf']) throw new Error('加入註解失敗:' + lastLine(r.log));
+  return r.out['/o.pdf'];
+}
 /* 疊加層:每頁一頁,尺寸 = 畫面顯示尺寸(qpdf 會按顯示方向對齊),座標 y 向下 */
 async function buildOverlay(ents, extra = {}) {
-  if (!ents.some((e) => S.objs.some((o) => o.page === e.uid) || (extra[e.uid] || []).length)) return null;
+  if (!ents.some((e) => S.objs.some((o) => o.page === e.uid && !isAnnot(o)) || (extra[e.uid] || []).length)) return null;
   const w = new PDFW.PdfW(), imgIds = {};
   for (const e of ents) {
     const vp = vpOf(e), W = vp.width, H = vp.height, res = { images: {}, gs: {} }; let c = `1 0 0 -1 0 ${num(H)} cm\n`, n = 0;
-    const objs = [...S.objs.filter((o) => o.page === e.uid), ...(extra[e.uid] || [])];
+    const objs = [...S.objs.filter((o) => o.page === e.uid && !isAnnot(o)), ...(extra[e.uid] || [])];
     const order = [...objs.filter((o) => o.t === 'white'), ...objs.filter((o) => o.t !== 'white')];
     for (const o of order) {
       const x = num(o.x), y = num(o.y), ww = num(o.w), hh = num(o.h);
@@ -966,6 +1033,7 @@ async function buildPdf({ only, flatten, vals } = {}) {
   }
   const ov = await buildOverlay(ents, extra);
   if (ov) { const r = await qpdf(['/a.pdf', '--overlay', '/ov.pdf', '--to=1-z', '--from=1-z', '--', '/o.pdf'], { '/a.pdf': cur, '/ov.pdf': ov }, ['/o.pdf']); if (r.rc === 2 || !r.out['/o.pdf']) throw new Error('加入內容失敗:' + lastLine(r.log)); cur = r.out['/o.pdf']; }
+  cur = await addAnnots(cur, ents);
   if (flatten) { const r = await qpdf(['--generate-appearances', '--flatten-annotations=all', '/a.pdf', '/o.pdf'], { '/a.pdf': cur }, ['/o.pdf']); if (r.rc === 2 || !r.out['/o.pdf']) throw new Error('壓平失敗:' + lastLine(r.log)); cur = r.out['/o.pdf']; }
   await verify(cur, ents.length);
   return cur;
