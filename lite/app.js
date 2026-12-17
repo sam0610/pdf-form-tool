@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.4.0';
+const VER = 'v0.5.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -1427,42 +1427,102 @@ async function renderHome() {
 }
 $('#f-photos').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(fs); };
 const camPlace = $('#f-cam').onchange;
-/* 範本庫(formlib):⟳ 手動重讀;本機舊版唔俾開,一定要更新 */
-const LIB = { base: 'https://sam0610.github.io/formlib/', list: [], st: 'idle', t: 0, cat: '全部', busy: false };
+/* 範本庫(formlib):要 Google 登入,經 Apps Script 讀 Sam 私人 Google Drive;⟳ 手動重讀;本機舊版唔俾開,一定要更新
+   登入資料存 localStorage 'flgd',同 formlib／PDF編輯器共用(同一網域 sam0610.github.io):喺其中一個登入過,呢度就唔使再登入 */
+const LIB = { list: [], st: 'idle', t: 0, cat: '全部', busy: false, user: null, msg: '', pend: null };
+const GD = { url: 'https://script.google.com/macros/s/AKfycby8UEu5xXZetJFwSAmvuWr7Cov5h565rwcWn_3b_J0ll19CQwifdO80Skbdi3HkVMa66Q/exec', cid: '408716658057-d7r43a05lb5d6gc8fnmhs62hs4hckt7k.apps.googleusercontent.com' };
+const gdSess = () => { try { return localStorage.getItem('flgd') || ''; } catch (e) { return ''; } };
+async function gdCall(action, args) {
+  let r; try { r = await fetch(GD.url, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...(args || {}), action, session: gdSess() }) }); }
+  catch (e) { const er = new Error('連唔到範本庫,請檢查網絡'); er.net = true; throw er; }
+  if (!r.ok) { const er = new Error('範本庫伺服器錯誤 ' + r.status); er.net = true; throw er; }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('範本庫伺服器回應唔正常'); }
+  if (!j.ok) { const er = new Error(j.error || '未知錯誤'); er.code = j.code; er.user = j.user; throw er; }
+  return j;
+}
+function libForget(wipe) {   // wipe = 連本機範本清單同離線副本一齊清(登出／被移除名單)
+  try { localStorage.removeItem('flgd'); } catch (e) { /* ignore */ }
+  LIB.list = []; LIB.user = null; LIB.t = 0;
+  if (wipe) { try { localStorage.removeItem('nxl-lib'); localStorage.removeItem('nxl-libver'); } catch (e) { /* ignore */ } tx('lib', 'readwrite', (s) => s.clear()).catch(() => { }); }
+}
+let gisP = null;
+const gisLoad = () => gisP || (gisP = new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.id) return ok(); const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = () => ok(); sc.onerror = () => { gisP = null; no(new Error('載入 Google 登入失敗,請檢查網絡')); }; document.head.append(sc); }));
+async function gisBtn(host) {
+  try { await gisLoad(); } catch (e) { host.textContent = e.message; return; }
+  google.accounts.id.initialize({ client_id: GD.cid, auto_select: false, ux_mode: 'popup', callback: async (r) => {
+    host.style.opacity = 0.5;
+    try {
+      const j = await gdCall('login', { credential: r.credential });
+      if (j.status === 'pending') { LIB.pend = j.user; LIB.msg = ''; renderHome(); return; }
+      try { localStorage.setItem('flgd', j.session); } catch (e) { /* ignore */ }
+      LIB.pend = null; LIB.msg = ''; LIB.user = j.user; LIB.st = 'idle'; libLoad();
+    } catch (e) { LIB.msg = e.message; renderHome(); }
+  } });
+  host.textContent = ''; google.accounts.id.renderButton(host, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'zh-TW', width: 260 });
+}
+function libLogout() { libForget(true); try { window.google && google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ } LIB.st = 'login'; renderHome(); toast('已登出,本機範本已清除'); }
+function libLoginBox(box) {
+  const lb = el('div', 'lgn'), p = LIB.pend;
+  lb.append(el('b', '', p ? '未獲授權' : '範本庫需要登入'));
+  if (p) {
+    lb.append(el('p', 'hint', (p.name ? p.name + ' · ' : '') + p.email), el('p', 'hint err', '呢個 Gmail 未登記,請搵主管喺範本庫「名單」批准,批准後再登入一次。'));
+    lb.append(btn('轉另一個 Google 帳戶／再試', '', () => { LIB.pend = null; try { google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ } renderHome(); }));
+  } else {
+    lb.append(el('p', 'hint', '請用已登記嘅 Gmail 登入。喺範本庫網站或者 PDF編輯器登入過嘅話,呢度會自動登入。'));
+    const gb = el('div', 'gbtn'); gb.textContent = '載入中…'; lb.append(gb); gisBtn(gb);
+    if (LIB.msg) lb.append(el('p', 'hint err', LIB.msg));
+  }
+  box.append(lb);
+}
 const libKey = (t) => String(t.tid || t.id);
 const libVers = () => lsGet('nxl-libver', {});
 async function libLoad(manual) {
-  if (LIB.st === 'load') return; const prev = {}; for (const t of LIB.list) prev[libKey(t)] = t.version; LIB.st = 'load';
-  if (!LIB.list.length) { const c = lsGet('nxl-lib', null); if (c) { LIB.list = c.list; LIB.t = c.t; } }
+  if (LIB.st === 'load') return; manual = manual === true;
+  if (!gdSess()) { LIB.st = 'login'; LIB.list = []; renderHome(); return; }
+  const prev = {}; for (const t of LIB.list) prev[libKey(t)] = t.version; LIB.st = 'load';
+  if (!LIB.list.length) { const c = lsGet('nxl-lib', null); if (c && c.list) { LIB.list = c.list; LIB.t = c.t; } }   // 先即刻顯示上次清單,背景更新
   renderHome();
   try {
-    const r = await fetch(LIB.base + 'data/index.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const arr = await r.json(); LIB.list = (Array.isArray(arr) ? arr : []).filter((x) => x.active === true && x.draft === false); LIB.t = Date.now(); LIB.st = 'ok'; lsSet('nxl-lib', { t: LIB.t, list: LIB.list });
+    const j = await gdCall('list'), arr = j.items; if (j.user) LIB.user = j.user;
+    LIB.list = (Array.isArray(arr) ? arr : []).filter((x) => x.active === true && x.draft === false); LIB.t = Date.now(); LIB.st = 'ok';
+    try { localStorage.setItem('nxl-lib', JSON.stringify({ t: LIB.t, list: LIB.list })); } catch (e) { lsSet('nxl-lib', { t: LIB.t, list: LIB.list.map(({ thumb, ...x }) => x) }); }   // 縮圖太大放唔落就唔存縮圖
     if (manual) { const n = LIB.list.filter((t) => prev[libKey(t)] != null && t.version > prev[libKey(t)]).length; toast(n ? n + ' 份範本有新版' : '範本清單已經係最新'); }
-  } catch (e) { LIB.st = LIB.list.length ? 'off' : 'err'; if (manual) toast('連唔到範本庫,請檢查網絡'); }
+  } catch (e) {
+    if (e.code === 'auth' || e.code === 'pending') { libForget(e.code === 'auth'); LIB.st = 'login'; LIB.msg = e.code === 'auth' ? e.message : ''; LIB.pend = e.code === 'pending' ? e.user : null; renderHome(); return; }
+    if (manual) toast(e.net ? '連唔到範本庫,請檢查網絡' : e.message);
+    LIB.st = LIB.list.length ? 'off' : 'err';
+  }
   const pend = new URLSearchParams(location.search).get('tpl'); if (pend && !S.pages.length) { const t = LIB.list.find((x) => libKey(x) === pend); history.replaceState(null, '', location.pathname); if (t) { libOpen(t); return; } }
   renderHome();
 }
 function libRender(box) {
+  if (LIB.st === 'login' || (LIB.st === 'idle' && !gdSess())) { LIB.st = 'login'; libLoginBox(box); return; }
   const ls = el('div', 'ls'), rf = el('button', 'rf' + (LIB.st === 'load' ? ' spin' : '')); rf.type = 'button'; rf.title = '重新讀取範本清單'; rf.innerHTML = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'; rf.onclick = () => libLoad(true);
   const tm = LIB.t ? new Date(LIB.t).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   if (LIB.st === 'load') ls.append(el('span', 'pill', '更新中…'));
   else if (LIB.st === 'ok') ls.append(el('span', 'pill ok', '已連線'), el('span', '', `共 ${LIB.list.length} 份 · ${tm} 更新`));
   else if (LIB.st === 'off') ls.append(el('span', 'pill warn', '離線'), el('span', '', `顯示 ${tm} 嘅清單`));
   else if (LIB.st === 'err') ls.append(el('span', 'pill warn', '讀取唔到範本庫'));
-  ls.append(rf); box.append(ls);
-  if (!LIB.list.length) { if (LIB.st === 'idle') libLoad(); return; }
+  ls.append(rf);
+  const lo = el('button', 'lo', '登出'); lo.type = 'button'; lo.title = (LIB.user && LIB.user.email ? LIB.user.email + ' · ' : '') + '登出並清除本機範本'; lo.onclick = libLogout; ls.append(lo);
+  box.append(ls);
+  if (!LIB.list.length) { if (LIB.st === 'idle') libLoad(); else if (LIB.st === 'ok') box.append(el('p', 'empty', '範本庫未有範本')); return; }
   const cats = ['全部', ...new Set(LIB.list.map((t) => t.category || '未分類'))]; if (!cats.includes(LIB.cat)) LIB.cat = '全部';
   const cb = el('div', 'cats'); for (const c of cats) { const b = el('button', c === LIB.cat ? 'on' : '', c); b.type = 'button'; b.onclick = () => { LIB.cat = c; renderHome(); }; cb.append(b); } box.append(cb);
   const g = el('div', 'grid'), vers = libVers();
   for (const t of LIB.list.filter((x) => LIB.cat === '全部' || (x.category || '未分類') === LIB.cat)) {
     const lv = vers[libKey(t)], old = lv != null && lv < t.version, c = el('button', 'tc' + (old ? ' old' : '')); c.type = 'button'; c.title = t.name;
-    const tt = el('div', 'tt'); if (t.thumb_path) { const im = new Image(); im.loading = 'lazy'; im.alt = ''; im.src = LIB.base + encodeURI(t.thumb_path); im.onerror = () => im.remove(); tt.append(im); } else tt.textContent = 'PDF';
+    const tt = el('div', 'tt'); if (t.thumb) { const im = new Image(); im.loading = 'lazy'; im.alt = ''; im.src = t.thumb; im.onerror = () => im.remove(); tt.append(im); } else tt.textContent = 'PDF';
     if (old) tt.append(el('span', 'bd', '要更新')); else if (lv != null) tt.append(el('span', 'bd loc', '已存本機'));
     c.append(tt, el('div', 'tn', t.name), el('div', 'tm', old ? `本機 v${lv} → 新版 v${t.version}` : 'v' + t.version + (t.field_count ? ' · ' + t.field_count + ' 個欄位' : '')));
     c.onclick = () => libOpen(t); g.append(c);
   }
   box.append(g);
+}
+async function libFetch(t) {   // 經 Apps Script 一次過返嚟(base64),冇進度
+  const { b64 } = await gdCall('file', { id: t.file_path }); const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: 'application/pdf' });
 }
 async function libOpen(t, upd) {
   const k = libKey(t); let c = null; try { c = await tx('lib', 'readonly', (s) => s.get(k)); } catch (e) { /* ignore */ }
@@ -1472,13 +1532,14 @@ async function libOpen(t, upd) {
     const { body, foot } = modal('「' + t.name + '」有新版'); const p = el('p'); p.append(el('s', '', '本機 v' + c.ver), document.createTextNode(' → '), el('b', '', 'v' + t.version)); body.append(p, el('p', 'hint', '舊版已停用,要更新先可以開。'));
     foot.append(btn('取消', '', closeModal), btn('更新並開啟', 'p', () => { closeModal(); libOpen(t, true); })); return;
   }
-  if (LIB.busy) return; LIB.busy = true;
+  if (LIB.busy) return; LIB.busy = true; let err = null;
   try {
-    const blob = await withBusy('下載「' + t.name + '」…', async () => { const r = await fetch(LIB.base + encodeURI(t.file_path), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); });
-    if (!blob) throw new Error('下載失敗');
+    const blob = await withBusy('下載「' + t.name + '」…', async () => { try { return await libFetch(t); } catch (e) { err = e; return null; } });
+    if (!blob) throw err || new Error('下載失敗');
     await tx('lib', 'readwrite', (s) => s.put({ id: k, ver: t.version, blob, t: Date.now() })); const v = libVers(); v[k] = t.version; lsSet('nxl-libver', v);
     await openIt(await blob.arrayBuffer());
   } catch (e) {
+    if (e.code === 'auth' || e.code === 'pending') { toast(e.message, 4000); LIB.st = 'idle'; libLoad(); return; }
     if (c && c.blob) { const { body, foot } = modal('未能更新「' + t.name + '」'); body.append(el('p', 'hint', '連唔到網絡。舊版 v' + c.ver + ' 已停用,請連線後再試。')); foot.append(btn('關閉', '', closeModal), btn('重試', 'p', () => { closeModal(); libOpen(t, true); })); }
     else toast('下載唔到範本(請檢查網絡)', 4000);
   } finally { LIB.busy = false; }
