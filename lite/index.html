@@ -76,6 +76,10 @@ svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.
 .pg > canvas { position:absolute; inset:0; width:100%; height:100%; }
 .ly { position:absolute; left:0; top:0; transform-origin:0 0; touch-action:pan-x pan-y; }
 .ly.draw { touch-action:none; cursor:crosshair; }
+/* 感應格仔:電腦行近顯示一格;手機(.all)全部顯示 */
+.ly > .sx { position:absolute; inset:0; pointer-events:none; z-index:1; }
+.sx i { position:absolute; border:1.5px dashed #1f5fbf; background:rgba(31,95,191,.07); border-radius:2px; }
+.sx.all i { border-width:1px; border-color:rgba(31,95,191,.5); background:rgba(31,95,191,.04); }
 /* 欄位 */
 .f { position:absolute; border:0; background:rgba(31,95,191,.09); outline:1px solid rgba(31,95,191,.35); color:#0a2a6b; font-family:var(--font); padding:0 2px; margin:0; resize:none; border-radius:1px; }
 .f:focus { background:rgba(31,95,191,.16); outline:2px solid var(--acc); }
@@ -202,7 +206,7 @@ table.pf { width:100%; border-collapse:collapse; } table.pf td { padding:3px; } 
   <header class="top">
     <button class="brand" id="b-home" title="首頁"><img src="icon-192.png" alt=""><span class="hide-m">NXPDF-Lite</span></button>
     <div class="docname" id="docname"></div>
-    <span class="ver hide-m" id="ver" title="軟件版本">v0.3.0</span>
+    <span class="ver hide-m" id="ver" title="軟件版本">v0.4.0</span>
     <button class="btn ib flat" id="b-undo" title="復原(Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="btn ib flat" id="b-redo" title="重做(Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <span class="split"><button class="btn p" id="b-save" disabled title="儲存(Ctrl+S)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg><span class="hide-m">儲存</span></button><button class="btn p dd" id="b-save-dd" disabled title="其他儲存方式"><svg class="i" viewBox="0 0 24 24" style="width:14px"><path d="M6 9l6 6 6-6"/></svg></button></span>
@@ -212,7 +216,7 @@ table.pf { width:100%; border-collapse:collapse; } table.pf td { padding:3px; } 
   </header>
   <nav class="tools" id="tools" aria-label="工具">
     <button class="tool on" data-tool="select" title="選擇:移動、改大細;撳欄位直接填(Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l13 8-6 1.8L9.5 19z"/><path d="M12.5 13l4 5"/></svg><span class="l">選擇</span></button>
-    <button class="tool" data-tool="text" title="文字:撳一下打字;拖一個框 = 多行"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V5h14v2M11 5v14M8 19h6"/></svg><span class="l">文字</span></button>
+    <button class="tool" data-tool="text" data-menu="1" title="文字:撳一下打字;拖一個框 = 多行。行近底線/空格會自動對齊(再撳一下「文字」可以閂)"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V5h14v2M11 5v14M8 19h6"/></svg><span class="l">文字</span><svg class="i car" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="tool" data-tool="check" title="剔號:撳頁面放置(✓ ✗ ● 可喺格式列轉)"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span class="l">剔號</span></button>
     <button class="tool" data-tool="date" title="日期:撳一下放今日日期"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="l">日期</span></button>
     <button class="tool" data-tool="insert" data-menu="1" title="簽名、圖章、圖片、相機"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M15 4l5 5-9 9H6v-5z"/></svg><span class="l">簽名</span><svg class="i car" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -250,6 +254,7 @@ table.pf { width:100%; border-collapse:collapse; } table.pf td { padding:3px; } 
 <datalist id="dl-prof"></datalist>
 <script src="../lib/pdf.min.js"></script>
 <script src="pdfw.js"></script>
+<script src="detect.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>

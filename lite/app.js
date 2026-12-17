@@ -1,7 +1,7 @@
 /* NXPDF-Lite —— 唔用 pdf-lib:pdf.js 顯示/讀欄位,qpdf 處理結構(解密、修復、填表、頁面、疊加),pdfw.js 砌疊加層 */
 'use strict';
 (() => {
-const VER = 'v0.3.0';
+const VER = 'v0.4.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -25,7 +25,7 @@ $('#ver').textContent = VER;
 const S = {
   srcs: [], pages: [], objs: [], vals: {}, imgs: {}, name: '', fh: null, z: 1, tool: 'select', sel: null,
   und: [], red: [], last: '', dirty: false, cur: 0, rsel: new Set(), homeOpen: false, edit: null,
-  def: Object.assign({ fs: 12, color: '#1a1a1a', bold: false, mark: 'v', ccolor: '#1a1a1a', pen: 'pen', pcolor: '#1f3fbf', plw: 1.5, hcolor: '#ffe600', hlw: 12, shape: 'rect', scolor: '#c0392b', slw: 1.5, dfmt: 'YYYY-MM-DD' }, lsGet('nxl-def', {})),
+  def: Object.assign({ fs: 12, color: '#1a1a1a', bold: false, mark: 'v', ccolor: '#1a1a1a', pen: 'pen', pcolor: '#1f3fbf', plw: 1.5, hcolor: '#ffe600', hlw: 12, shape: 'rect', scolor: '#c0392b', slw: 1.5, dfmt: 'YYYY-MM-DD', sense: true }, lsGet('nxl-def', {})),
 };
 window.__lite = S;
 const saveDef = () => lsSet('nxl-def', S.def);
@@ -172,7 +172,7 @@ const entry = (u) => S.pages.find((p) => p.uid === u);
 
 /* ================================================================ 復原 / 重做 / 草稿 */
 const snap = () => JSON.stringify({ pages: S.pages.map(({ uid: u, src, idx, rot }) => ({ uid: u, src, idx, rot })), objs: S.objs, vals: S.vals });
-function commit() { const s = snap(); if (s === S.last) return; S.und.push(S.last); if (S.und.length > 100) S.und.shift(); S.red = []; S.last = s; S.dirty = true; updUI(); draftSoon(); }
+function commit() { senseSoon(); const s = snap(); if (s === S.last) return; S.und.push(S.last); if (S.und.length > 100) S.und.shift(); S.red = []; S.last = s; S.dirty = true; updUI(); draftSoon(); }
 function restore(s) {
   const o = JSON.parse(s), pg = JSON.stringify(S.pages.map(({ uid: u, src, idx, rot }) => ({ uid: u, src, idx, rot })));
   S.objs = o.objs; S.vals = o.vals; S.sel = null; S.edit = null;
@@ -329,7 +329,7 @@ async function drawPage(d) {
 }
 const layerOf = (u) => { const d = $(`.pg[data-uid="${u}"]`); return d && d.querySelector('.ly'); };
 const domOf = (o) => $(`.o[data-id="${o.id}"]`);
-function buildLayer(ly, e) { ly.textContent = ''; buildFields(ly, e); for (const o of S.objs) if (o.page === e.uid) ly.append(objEl(o)); }
+function buildLayer(ly, e) { ly.textContent = ''; buildFields(ly, e); for (const o of S.objs) if (o.page === e.uid) ly.append(objEl(o)); paintSense(ly, e); }
 function refreshLayers() { for (const d of $$('.pg')) { const e = entry(d.dataset.uid); if (e) buildLayer(d.querySelector('.ly'), e); } }
 
 /* ---------------- 原有欄位 */
@@ -448,7 +448,8 @@ function setTool(t) {
   const draw = !['select'].includes(t);
   for (const ly of $$('.ly')) ly.classList.toggle('draw', ['pen', 'white', 'shape'].includes(t));
   $('#stage').classList.toggle('nofields', ['pen', 'white', 'shape'].includes(t));
-  if (draw) select(null); showFmt();
+  if (draw) select(null); showFmt(); senseSoon();
+  if (t === 'text' && S.def.sense) { const e = S.pages[S.cur]; if (e) cellsOf(e); }
 }
 const style = document.createElement('style'); style.textContent = '.stage.nofields .f{pointer-events:none}'; document.head.append(style);
 function ptOf(ev, ly) { const r = ly.getBoundingClientRect(); return { x: (ev.clientX - r.left) / S.z, y: (ev.clientY - r.top) / S.z }; }
@@ -477,6 +478,11 @@ function onDown(ev) {
   ev.preventDefault();
   if (t === 'check') { const s = S.def.csize || 14; addObj({ t: 'check', page: e.uid, x: p.x - s / 2, y: p.y - s / 2, w: s, h: s, mark: S.def.mark, color: S.def.ccolor }, false); return; }
   if (t === 'date') { const o = addObj(newText(e, p.x, p.y, today())); setTool('select'); select(o.id); return; }
+  if (t === 'text' && S.def.sense) { const c = nearCell(e, p); if (c) {
+    if (ev.pointerType === 'mouse') { openCell(e, c); return; }
+    /* 觸控:放手先開(拖動 = 捲頁,唔開) */
+    const x0 = ev.clientX, y0 = ev.clientY, done = (e2) => { ly.removeEventListener('pointerup', done); ly.removeEventListener('pointercancel', done); if (e2.type === 'pointerup' && Math.hypot(e2.clientX - x0, e2.clientY - y0) < 10) openCell(e, c); };
+    ly.addEventListener('pointerup', done); ly.addEventListener('pointercancel', done); return; } }
   if (t === 'pen') { ink(ev, ly, e, p); return; }
   rubber(ev, ly, e, p);
 }
@@ -535,8 +541,16 @@ function editText(o) {
   const ta = document.createElement('textarea'); if (o.box) ta.classList.add('wrap');
   ta.value = o.text; ta.style.font = fontStr(o); ta.style.lineHeight = '1.25'; ta.style.color = o.color; ta.style.paddingLeft = '1px'; ta.spellcheck = false;
   const tx = d.querySelector('.tx'); if (tx) tx.style.visibility = 'hidden'; d.append(ta);
-  ta.oninput = () => { o.text = ta.value; mctx.font = fontStr(o); const pw = o.w; fitText(o); if (!o.box) o.w = Math.max(o.w, 40); place(d, o); void pw; };
-  ta.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } e.stopPropagation(); };
+  ta.oninput = () => {
+    o.text = ta.value; mctx.font = fontStr(o); const pw = o.w; fitText(o);
+    if (o.fit && !o.box) { while (o.w > o.fit && o.fs > 5) { o.fs -= 0.5; fitText(o); } ta.style.font = fontStr(o); }
+    if (!o.box) o.w = Math.max(o.w, 40); place(d, o); void pw;
+  };
+  ta.onkeydown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); finishEdit(); }
+    else if (o.cell && (e.key === 'Tab' || (e.key === 'Enter' && !o.box && !e.shiftKey && !e.isComposing))) { e.preventDefault(); const from = o; finishEdit(); nextCell(from, e.key === 'Tab' && e.shiftKey ? -1 : 1); }
+    e.stopPropagation();
+  };
   ta.onblur = () => setTimeout(() => { if (S.edit === o.id && document.activeElement !== ta) finishEdit(); }, 0);
   if (!o.box) o.w = Math.max(o.w, 40), place(d, o);
   const foc = () => { if (S.edit === o.id && document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } };
@@ -547,6 +561,91 @@ function finishEdit() {
   if (!S.edit) return; const o = objById(S.edit); S.edit = null; if (!o) return;
   if (!o.text.trim()) { S.objs = S.objs.filter((x) => x.id !== o.id); const d = domOf(o); if (d) d.remove(); if (S.sel === o.id) S.sel = null; showFmt(); commit(); return; }
   fitText(o); redrawObj(o); commit();
+}
+
+/* ================================================================ 感應格仔(文字工具):自動搵底線、空格、剔選框 */
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const DSC = 200 / 72;   // 偵測解像度 200 dpi(同主版一樣)
+let senseQ = Promise.resolve(), senseT = 0;
+const cellKey = (e) => `${e.src}:${e.idx}:${e.rot}`;
+/* 回傳已計好嘅格仔(畫面座標);未計就喺背景計,計完自動更新提示 */
+function cellsOf(e) {
+  const src = S.srcs[e.src]; if (!src || !window.DETECT) return [];
+  src.cells = src.cells || {}; const k = cellKey(e), c = src.cells[k];
+  if (Array.isArray(c)) return c; if (c) return [];
+  src.cells[k] = senseQ = senseQ.then(() => scanCells(e)).then((cs) => { src.cells[k] = cs; senseSoon(); }, (err) => { console.warn('偵測格仔失敗', err); src.cells[k] = []; });
+  return [];
+}
+async function scanCells(e) {
+  await tick(); const vp1 = vpOf(e), sc = Math.min(DSC, 2400 / Math.max(vp1.width, vp1.height)), vp = vpOf(e, sc);
+  const cv = document.createElement('canvas'), W = cv.width = Math.round(vp.width), H = cv.height = Math.round(vp.height), cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+  await pjOf(e).render({ canvasContext: cx, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE }).promise;
+  const id = cx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H); cv.width = cv.height = 0;
+  for (let p = 0, q = 0; p < g.length; p++, q += 4) g[p] = (id[q] * 299 + id[q + 1] * 587 + id[q + 2] * 114) / 1000;
+  await tick();
+  const raw = DETECT.detect(g, W, H, { cells: true, ul: true, cb: true, minUl: 50 }, sc / DSC), k = vp1.width / W;
+  /* 原有 PDF 欄位已經有輸入格:避開 */
+  const fr = (S.srcs[e.src].annots[e.idx] || []).map((a) => { const [x1, y1, x2, y2] = vp1.convertToViewportRectangle(a.rect); return { x0: Math.min(x1, x2), y0: Math.min(y1, y2), x1: Math.max(x1, x2), y1: Math.max(y1, y2) }; });
+  return raw.map((c, i) => ({ i, kind: c.kind, ul: c.source === 'underline', multi: !!c.multiline, x0: c.x0 * k, y0: c.y0 * k, x1: c.x1 * k, y1: c.y1 * k }))
+    .filter((c) => !fr.some((f) => ovl(c, f) > 0.3));
+}
+const ovl = (a, b) => { const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); return w <= 0 || h <= 0 ? 0 : (w * h) / ((a.x1 - a.x0) * (a.y1 - a.y0)); };
+/* 格仔入面已經有文字/剔號 = 已填 */
+const cellUsed = (e, c) => S.objs.some((o) => o.page === e.uid && (o.t === 'text' || o.t === 'check') && o.x + o.w / 2 > c.x0 && o.x + o.w / 2 < c.x1 && o.y + o.h / 2 > c.y0 - 2 && o.y + o.h / 2 < c.y1 + 2);
+const freeCells = (e) => cellsOf(e).filter((c) => !cellUsed(e, c));
+function nearCell(e, p) {
+  const M = (TOUCH ? 16 : 10) / S.z; let best = null, bd = 1e9;
+  for (const c of freeCells(e)) {
+    const dx = Math.max(c.x0 - p.x, 0, p.x - c.x1), dy = Math.max(c.y0 - p.y, 0, p.y - c.y1), d = Math.hypot(dx, dy); if (d > M) continue;
+    const sc = d === 0 ? (c.x1 - c.x0) * (c.y1 - c.y0) / 1e6 : d + 1;   // 喺格入面:揀最細嗰格;格外:揀最近
+    if (sc < bd) { bd = sc; best = c; }
+  }
+  return best;
+}
+const senseOn = () => S.tool === 'text' && S.def.sense && !S.edit;
+function paintSense(ly, e) {
+  let box = ly.querySelector(':scope > .sx'); if (box) box.remove();
+  if (!senseOn()) return;
+  const list = TOUCH ? freeCells(e) : (S.hov && S.hov.u === e.uid ? [S.hov.c] : []); if (!list.length) return;
+  box = el('div', 'sx' + (TOUCH ? ' all' : ''));
+  for (const c of list) { const i = el('i'); Object.assign(i.style, { left: c.x0 + 'px', top: c.y0 + 'px', width: c.x1 - c.x0 + 'px', height: c.y1 - c.y0 + 'px' }); box.append(i); }
+  ly.append(box);
+}
+function senseSoon() { cancelAnimationFrame(senseT); senseT = requestAnimationFrame(() => { for (const d of $$('.pg')) { const e = entry(d.dataset.uid); if (e) paintSense(d.querySelector('.ly'), e); } }); }
+/* 電腦:滑鼠行近先顯示 */
+$('#pages').addEventListener('pointermove', (ev) => {
+  if (ev.pointerType !== 'mouse' || ev.buttons) return; const ly = ev.target.closest && ev.target.closest('.ly');
+  let hov = null;
+  if (ly && senseOn() && !ev.target.closest('.o') && !ev.target.closest('.f')) { const e = pageOfLy(ly), c = nearCell(e, ptOf(ev, ly)); if (c) hov = { u: e.uid, c }; if (ly) ly.style.cursor = c ? 'text' : ''; }
+  const old = S.hov; if ((old && old.c) === (hov && hov.c)) return; S.hov = hov;
+  for (const u of new Set([old && old.u, hov && hov.u])) { if (!u) continue; const l2 = layerOf(u), e2 = entry(u); if (l2 && e2) paintSense(l2, e2); }
+});
+/* 撳中格仔:剔選框 = 剔;其他 = 喺格入面打字 */
+function openCell(e, c) {
+  S.hov = null; const w = c.x1 - c.x0, h = c.y1 - c.y0;
+  if (c.kind === 'check') { const s = Math.min(w, h); addObj({ t: 'check', page: e.uid, x: c.x0 + (w - s) / 2, y: c.y0 + (h - s) / 2, w: s, h: s, mark: S.def.mark, color: S.def.ccolor }, false); senseSoon(); return; }
+  const cell = e.uid + '#' + c.i; let o;
+  if (c.multi) { o = { t: 'text', page: e.uid, x: c.x0 + 2, y: c.y0 + 2, w: Math.max(20, w - 4), h: 10, text: '', fs: Math.min(S.def.fs, 11), color: S.def.color, bold: S.def.bold, box: true, bh: Math.max(10, h - 4), cell }; fitText(o); }
+  else {
+    o = { t: 'text', page: e.uid, x: c.x0 + 2, y: 0, w: 10, h: 10, text: '', fs: clamp(h * (c.ul ? 0.9 : 0.7), 6, Math.min(12, S.def.fs)), color: S.def.color, bold: S.def.bold, box: false, bh: 0, cell, fit: Math.max(20, w - 4) }; fitText(o);
+    o.y = c.ul ? c.y1 - o.h : c.y0 + (h - o.h) / 2;
+  }
+  o = addObj(o); select(o.id); editText(o);
+}
+/* Tab / Enter:跳去下一格(跨頁),Shift+Tab 返上一格 */
+async function nextCell(from, dir) {
+  const [u, ci] = String(from.cell).split('#'), pi = S.pages.findIndex((e) => e.uid === u); if (pi < 0) return;
+  for (let k = pi; k >= 0 && k < S.pages.length; k += dir) {
+    const e = S.pages[k]; let cs = cellsOf(e);
+    if (!Array.isArray(S.srcs[e.src].cells[cellKey(e)])) { await S.srcs[e.src].cells[cellKey(e)]; cs = cellsOf(e); }
+    cs = cs.filter((c) => c.kind !== 'check'); if (dir < 0) cs = cs.slice().reverse();
+    let start = 0; if (k === pi) { const j = cs.findIndex((c) => String(c.i) === ci); start = j < 0 ? cs.length : j + 1; }
+    const c = cs.slice(start).find((x) => !cellUsed(e, x)); if (!c) continue;
+    if (k !== S.cur) goPage(k, true);
+    if (S.tool !== 'text') setTool('text');
+    openCell(e, c); return;
+  }
 }
 
 /* ================================================================ 格式列 */
@@ -591,7 +690,7 @@ function showFmt() {
   if (t === 'date') {
     bar.append(el('span', 'lb', '日期格式')); const s = el('select'); for (const f of ['YYYY-MM-DD', 'DD/MM/YYYY', 'YYYY年M月D日']) { const op = new Option(today(f), f); s.append(op); } s.value = S.def.dfmt; s.onchange = () => { S.def.dfmt = s.value; saveDef(); }; bar.append(s, el('span', 'lb', '· 撳頁面放置')); bar.hidden = false; return;
   }
-  if (t === 'text') { bar.append(el('span', 'lb', '撳一下打字;拖一個框 = 多行文字方塊;撳到原有欄位就直接填')); bar.hidden = false; return; }
+  if (t === 'text') { bar.append(el('span', 'lb', S.def.sense ? '藍色虛線格 = 撳一下直接填(Tab 跳下一格);其他位置撳一下打字,拖框 = 多行' : '撳一下打字;拖一個框 = 多行文字方塊;撳到原有欄位就直接填')); bar.hidden = false; return; }
   if (t === 'white') { bar.append(el('span', 'lb', '拖一個範圍蓋住原有內容(只係蓋住,唔係真正刪除)')); bar.hidden = false; return; }
   bar.hidden = true;
 }
@@ -605,6 +704,8 @@ for (const b of $$('.tool[data-tool]')) {
       { label: '圖章', sub: '已批核、已收、副本…', fn: stampDlg },
       { label: '圖片', sub: '由檔案揀', fn: () => $('#f-img').click() },
       { label: '相機', sub: '影相放入頁面', fn: () => $('#f-cam').click() }]); return; }
+    if (t === 'text' && S.tool === 'text') { menu(b, [{ label: '感應格仔:' + (S.def.sense ? '開' : '閂'), sub: S.def.sense ? '行近底線/空格自動對齊(撳一下閂)' : '撳一下開:行近底線/空格自動對齊',
+      fn: () => { S.def.sense = !S.def.sense; saveDef(); senseSoon(); if (S.def.sense) { const e = S.pages[S.cur]; if (e) cellsOf(e); } showFmt(); toast('感應格仔:' + (S.def.sense ? '開' : '閂')); } }]); return; }
     if (t === 'pen' && S.tool !== 'pen') { setTool('pen'); return; }
     if (t === 'pen') { menu(b, [{ label: '手寫筆', fn: () => { S.def.pen = 'pen'; saveDef(); showFmt(); } }, { label: '螢光筆', fn: () => { S.def.pen = 'hl'; saveDef(); showFmt(); } }]); return; }
     if (t === 'shape' && S.tool === 'shape') { menu(b, [['rect', '方框'], ['ellipse', '圓圈'], ['arrow', '箭咀'], ['line', '直線']].map(([k, l]) => ({ label: l, fn: () => { S.def.shape = k; saveDef(); showFmt(); } }))); return; }
