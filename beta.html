@@ -349,6 +349,16 @@ body.mkmode .mk.mu, .mk.mu { pointer-events: none; outline: none !important; cur
 @keyframes sp { to { transform: rotate(360deg); } }
 
 /* ---------- 對話框 ---------- */
+@media (max-width: 900px) {   /* beta:手機:揀咗物件唔再出大面板,改用底部一行格式列;「⋯」先開返完整設定 */
+  body:not(.mfull) .work > .ctxbar:has(#mk-sec:not([hidden])) { display: none !important; }
+  .ftb.mrow { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--mrowb, 160px) !important; border-radius: 0; border-left: 0; border-right: 0; overflow-x: auto; flex-wrap: nowrap; justify-content: flex-start; padding: 6px 8px; gap: 4px; box-shadow: 0 -2px 8px rgba(0,0,0,.08); scrollbar-width: none; }
+  .ftb.mrow::-webkit-scrollbar { display: none; }
+  .ftb.mrow { max-width: none; justify-content: space-between; }
+  .ftb.mrow > button { flex: none; min-width: 36px; width: auto; height: 40px; padding: 0 4px; }
+  .ftb.mrow > button.tx { padding: 0 6px; font-size: 13px; }
+  .ftb.mrow > .sep { margin: 0 1px; }
+  .ftb.mrow > .sep { flex: none; }
+}
 .modal-back { position: fixed; inset: 0; z-index: 50; background: rgba(10,15,20,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; box-shadow: var(--shadow); }
 .modal.wide { width: min(980px, 100%); }
@@ -3037,7 +3047,9 @@ function ftbPos() {
   if (ftb.hidden) return; let r;
   if (ftbX.mode === 'm') r = ftbX.rect(); else { const f = ftbF; if (!f) return; const d = S.pages[f.page].map.get(f.id); if (!d) return; r = d.getBoundingClientRect(); }
   if (!r) return; const w = ftb.offsetWidth, hh = ftb.offsetHeight;
-  let top = r.bottom + 10; if (top + hh > innerHeight - 8) top = r.top - 21 - 10 - hh; top = Math.max(8, top);
+  let top = r.bottom + 10; if (top + hh > innerHeight - 8) top = r.top - 21 - 10 - hh;
+  if (ftbX.mode === 'm') { const up = r.top - 21 - 8 - hh; top = up >= 8 ? up : r.bottom + 10; }   // beta:註解物件:工具列放上面,唔好擋住下面一行
+  top = Math.max(8, top);
   ftb.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; ftb.style.top = top + 'px';
 }
 function openFtbX() { ftbX.mode = 'm'; fpop.hidden = true; ftb.hidden = false; ftbRender(); ftbPos(); }
@@ -3108,7 +3120,7 @@ ftb.addEventListener('click', (e) => {
   else if (a === 'zf' || a === 'zb') fieldZ(a === 'zf');
   else if (a === 'zf1' || a === 'zb1') fieldZ(a === 'zf1' ? 1 : -1);
 });
-document.addEventListener('pointerdown', (e) => { if (ftb.hidden || e.target.closest('.ftb, .cpop, .fmt')) return; closeFtb(); }, true);
+document.addEventListener('pointerdown', (e) => { if (ftb.hidden || e.target.closest('.ftb, .cpop, .fmt, .ctxbar')) return; closeFtb(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || ftb.hidden) return; e.stopPropagation(); if (!fpop.hidden) fpop.hidden = true; else closeFtb(); }, true);
 const ftbMove = (e) => { if (e && e.target && e.target.closest && e.target.closest('.cpop, .ftb')) return; if (!fpop.hidden) fpop.hidden = true; ftbPos(); };
 addEventListener('resize', ftbMove); document.addEventListener('scroll', ftbMove, true);
@@ -3583,7 +3595,7 @@ function mkTab(m, pg) {
   return t;
 }
 const mkFmtToggle = () => { if (!A.ftbEl.hidden && FX.mode === 'm') { A.closeFtb(); return; } A.openFtbX(); };
-FX.rect = () => { let r = null; for (const m of mkTg()) { const d = S.pages[m.page].mv.querySelector('.mk[data-id="' + m.id + '"]'); if (!d) continue; const q = d.getBoundingClientRect(); r = r ? { left: Math.min(r.left, q.left), right: Math.max(r.right, q.right), top: Math.min(r.top, q.top), bottom: Math.max(r.bottom, q.bottom) } : { left: q.left, right: q.right, top: q.top, bottom: q.bottom }; } return r; };
+FX.rect = () => { let r = null; for (const m of mkTg()) { let d = S.pages[m.page].mv.querySelector('.mk[data-id="' + m.id + '"]'); if (!d && editMk === m && editNode) d = editNode; if (!d) continue; const q = d.getBoundingClientRect(); r = r ? { left: Math.min(r.left, q.left), right: Math.max(r.right, q.right), top: Math.min(r.top, q.top), bottom: Math.max(r.bottom, q.bottom) } : { left: q.left, right: q.right, top: q.top, bottom: q.bottom }; } return r; };
 const fontLabel = (v) => { const o = [...$('#mk-font').options].find((x) => x.value === (v || 'sans')); return o ? o.textContent : (v && v.startsWith('local:') ? v.slice(6) : '黑體'); };
 const r1 = (v) => Math.round(v * 10) / 10;
 FX.render = () => {
@@ -3666,12 +3678,48 @@ FX.click = (e) => {
   else if (a === 'u') { const on = fUni(T.filter(isT), (m) => !!m.ul) !== true; mkApply((m) => { m.ul = on; }, isT); }
   else if (a[0] === 'a' && a[1] === 'l') { const k = +a[2]; mkApply((m) => { m.align = k; }, isT); }
 };
+/* beta:格式工具列:揀咗物件自動出;手機 = 底部一行(字型、－ 字號 ＋、顏色、粗體、對齊、刪除、⋯),電腦 = 浮喺物件附近 */
+{
+  const MQ = matchMedia('(max-width: 900px)'), mob = () => MQ.matches, r0 = FX.render, c0 = FX.click;
+  const TRASH = '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', MORE = '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>';
+  FX.render = () => {
+    const T = mkTg(), TT = T.filter(isT), sep = '<span class="sep"></span>';
+    const bold = TT.length ? fUni(TT, (m) => !!m.bold) === true : false;
+    if (!mob()) { let h = r0(); if (TT.length) h += sep + fbtn('b', FC.b, '粗體', bold); if (T.length) h += sep + fbtn('del', TRASH, '刪除'); return h; }
+    let h = '';
+    if (TT.length) {
+      const fv = fUni(TT, (m) => m.font || 'sans'), fs = fUni(TT, (m) => m.fs), al = fUni(TT, (m) => m.align || 0) ?? 0;
+      h += '<button type="button" class="tx" data-a="mf" title="字體">' + (fv == null ? '混合' : fontLabel(fv)) + ' ▾</button>' + fbtn('fs-', FC.minus, '細啲')
+        + '<button type="button" class="tx" data-a="fsd" title="字體大小(pt)">' + (fs == null ? '—' : fs) + '</button>' + fbtn('fs+', FC.plus, '大啲') + sep
+        + fbtn('pp', FC.bg, '顏色') + fbtn('b', FC.b, '粗體', bold) + fbtn('alc', FC[al === 3 ? 'a3' : 'a' + al], '對齊(撳一下轉)');
+    } else if (T.some((m) => m.kind !== 'mu')) h += fbtn('pp', FC.bg, '顏色、框線與透明度');
+    if (T.length) h += sep + fbtn('del', TRASH, '刪除') + fbtn('more', MORE, '更多設定', document.body.classList.contains('mfull'));
+    return h;
+  };
+  FX.click = (e) => {
+    const b = e.target.closest('[data-a]'); const a = b && b.dataset.a;
+    if (a === 'del') { A.fpop.hidden = true; if (editNode) { editNode.remove(); editMk = editNode = null; } if (S.multi.length > 1) delMulti(); else delMark(); return; }
+    if (a === 'more') { A.fpop.hidden = true; document.body.classList.toggle('mfull'); place(); A.ftbEl.innerHTML = FX.render(); return; }
+    if (a === 'alc') { A.fpop.hidden = true; const k = ((fUni(mkTg().filter(isT), (m) => m.align || 0) ?? 0) + 1) % 4; mkApply((m) => { m.align = k; }, isT); return; }
+    c0(e);
+  };
+  const place = () => {   // 手機:貼住底部狀態列(開咗完整設定就貼住設定面板)
+    const f = A.ftbEl; f.classList.toggle('mrow', mob()); if (!mob()) return;
+    requestAnimationFrame(() => { const cb = $('#ctxbar'), sb = document.querySelector('.statusbar'); const top = document.body.classList.contains('mfull') && cb && cb.offsetParent ? cb.getBoundingClientRect().top : sb ? sb.getBoundingClientRect().top : innerHeight - 160; document.body.style.setProperty('--mrowb', Math.max(0, innerHeight - top) + 'px'); });
+  };
+  S.hooks.autoFtb = () => {
+    if (S.mkMode && mkTg().length && !S.paint) requestAnimationFrame(() => { if (!mkTg().length) return; A.openFtbX(); place(); });
+    else { document.body.classList.remove('mfull'); if (!A.ftbEl.hidden && FX.mode === 'm') A.closeFtb(); }
+  };
+  addEventListener('resize', () => { if (!A.ftbEl.hidden) place(); });
+}
 S.multi = []; window.__multi = () => S.multi;
 function selectMark(m) {
   S.multi = []; $('#mk-arr').hidden = true;
   S.selMark = m || null; if (m) A.select(null);
   $('#mk-sec').hidden = !m; $('#editor').hidden = !!m; if (m) syncMarkSec(m);
   renderAllMarks();
+  if (S.hooks.autoFtb) S.hooks.autoFtb();   // beta:自動出格式工具列
 }
 const COLORS = ['#111111', '#d11a2a', '#1a4fd0', '#14803c'];
 function syncMarkSec(m) {
@@ -3944,6 +3992,7 @@ $('#mk-brush').addEventListener('click', () => { if (S.paint) stopPaint(); else 
 function setMulti(arr) {
   arr = [...new Set(arr)]; if (arr.length < 2) { selectMark(arr[0] || null); return; }
   S.selMark = null; A.select(null); S.multi = arr; $('#mk-sec').hidden = true; $('#editor').hidden = true; $('#mk-arr').hidden = false; renderAllMarks();
+  if (S.hooks.autoFtb) S.hooks.autoFtb();   // beta
 }
 function delMulti() { const set = new Set(S.multi); S.marks = S.marks.filter((m) => !set.has(m)); selectMark(null); updateExportState(); record(); }
 function arrOp(op) {
@@ -4207,7 +4256,7 @@ function bindMarkLayer(mv, pi) {
     const me = e.target.closest('.mk');
     if (!me) {
       if (S.tool === 'fill' && !e.shiftKey && e.button === 0) {
-        const hadSel = !!(S.selMark || S.multi.length || editNode || S.actCell); e.preventDefault(); const k = pg.W / r.width, c = nearCell(p, k), st = p;
+        e.preventDefault(); const k = pg.W / r.width, c = nearCell(p, k), st = p;
         selectMark(null); if (S.actCell) S.actCell = null;   // 撳空白位置 / 撳格:取消選取所有物件
         let gh = null, last = p;
         const mvH = (ev) => { if (c || S.pinched) { if (gh) { gh.remove(); gh = null; } return; } last = pt(ev, r, pg); if (!gh && Math.hypot(last.x - st.x, last.y - st.y) > 6 * k) { gh = el('div', 'mk-ghost'); mv.append(gh); }
@@ -4216,7 +4265,10 @@ function bindMarkLayer(mv, pi) {
           const q = pt(ev, r, pg), far = Math.hypot(q.x - st.x, q.y - st.y) > 8 * k;
           S.hov = null; renderHints(pi); if (S.pinched) return;
           if (c) { if (!far) openCell(pi, c); return; }
-          if (!far) { if (!hadSel) { pending = textTpl(defText()); placePending(pi, st, null).then(() => setPending(null)); } return; }   // beta:單撳空白位置:有嘢揀住就取消選取,冇就加入文字
+          if (!far) {   // beta:撳空白位置 = 加一段新字(連續加);上一段冇打過字就刪走
+            const prev = S.marks.filter((m) => m.kind === 'text' && !m.field && !m.box && !m.stamp && !m.cell && m.text === '請輸入文字');
+            pending = textTpl(defText()); placePending(pi, st, null).then(() => { setPending(null); setTimeout(() => { const cur = S.selMark; const rm = prev.filter((m) => m !== cur && m.text === '請輸入文字' && S.marks.includes(m)); if (rm.length) { S.marks = S.marks.filter((m) => !rm.includes(m)); for (const m of rm) renderMarks(m.page); updateExportState(); record(); } }, 120); });
+            return; }
           pending = Math.abs(q.y - st.y) / pg.vp.scale > 40 ? textTpl({ ...defText(), text: '', fs: 12, bc: '', bw: 1, box: true }) : textTpl({ ...defText(), text: '', fs: 12, bc: '', field: true }); placePending(pi, st, q); };   // beta:拖得高(> 40pt)= 多行文字方塊(冇框),矮 = 單行文字欄
         window.addEventListener('pointerup', up); window.addEventListener('pointermove', mvH); return;
       }
