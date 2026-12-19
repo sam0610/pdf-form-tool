@@ -847,7 +847,7 @@ body.fpainting .wf { display: none; }
       <div class="grp"><div class="ctl">
         <button class="btn ib" id="tool-fill" data-lb="文字" aria-pressed="false" title="文字(撳一下開啟,再撳一下關閉):撳偵測到嘅格就直接填(剔選框就剔);喺空白位置撳一下加入文字;拖出一個框就加入跟框高嘅文字欄。要框線可以喺右邊「風格設定」加" aria-label="文字"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6M9 20h6M12 4v16"/></svg></button>
         <span hidden><button class="btn ib" id="mc-text" data-lb="加入文字" title="加入文字" aria-label="加入文字"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6V4h12v2M10 4v13M7 17h6"/><path d="M18 14v6M15 17h6"/></svg></button></span>
-        <button class="btn ib" id="mc-check" data-lb="剔選框" title="加入剔選框:撳頁面放置,之後撳一下就剔/取消(Esc 取消)" aria-label="加入剔選框"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6.5"/></svg></button>
+        <button class="btn ib" id="mc-check" data-lb="剔號" title="加入剔號 ✔:撳頁面放置(Esc 取消)" aria-label="加入剔號"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
         <button class="btn ib dd" id="mc-sigmenu" data-lb="加入簽署" aria-haspopup="menu" aria-expanded="false" title="簽名" aria-label="簽名"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M15 4l5 5-9 9H6v-5z"/></svg></button>
         <input type="file" id="mc-file" accept="image/*" hidden></div><div class="gl">填寫</div></div>
       <div class="grp"><div class="ctl">
@@ -3954,7 +3954,7 @@ function blankMenu(x, y, pi, p) {
     c.sub('喺呢度加入', (h) => {
       c.add('文字', () => placeHere(pi, p, textTpl(defText())), {}, h);
       c.sub('圖案', (g) => { for (const [v, t] of [['rect', '長方形'], ['ellipse', '圓形'], ['tri', '三角形'], ['arrow', '實心箭咀'], ['line', '直線']]) c.add(t, () => placeHere(pi, p, { kind: 'shape', shape: v, color: '#d11a2a', fillc: '', lw: /^(line|larrow)$/.test(v) ? 4 : 3, ...defShape() }), {}, g); }, h);
-      c.add('剔選框', () => placeHere(pi, p, { kind: 'shape', ...defShape(), shape: 'cbox', color: '#111111', fillc: '', lw: 1.5, ls: 'solid', op: 1, on: false, cbox: true }), {}, h);
+      c.add('剔號 ✔', () => placeHere(pi, p, textTpl({ ...defText(), text: '✔', fs: 16, bold: true, color: '#111111', tick: true })), {}, h);   // beta:剔選框改為直接加剔號
     });
     c.add('貼上', () => pasteClip({ pi, x: p.x, y: p.y }), { off: !CLIP || !CLIP.length });
   });
@@ -4406,6 +4406,7 @@ async function placePending(pi, p, q) {
   }
   S.marks.push(m); await refreshMark(m);
   if (m.kind === 'img' && !box) { const h = m.y1 - m.y0; m.y0 -= h / 2; m.y1 -= h / 2; renderMarks(pi); }
+  if (m.tick && !box) { const w = (m.x1 - m.x0) / 2, h = (m.y1 - m.y0) / 2; m.x0 -= w; m.x1 -= w; m.y0 -= h; m.y1 -= h; renderMarks(pi); }   // beta:剔號以撳嘅位置做中心
   selectMark(m); updateExportState(); record();
   if (m.kind === 'text' && m.text === '請輸入文字') startEdit(m, true); else if (m.field || m.box) startEdit(m);
 }
@@ -4414,7 +4415,7 @@ function syncToolBtns() {   // 已揀好嘅放置工具:掣有底色
   const p = pending, tx = p && p.kind === 'text';
   const set = (el, on) => el && el.classList.toggle('on', !!on);
   set($('#an-area'), p && p.area); set($('#an-field'), tx && p.field); set($('#an-box'), tx && p.box);
-  set($('#mc-text'), tx && !p.field && !p.box && !p.stamp); set($('#mc-shape').nextElementSibling, p && p.kind === 'shape' && !p.area && !p.cbox); set($('#mc-check'), p && p.cbox);
+  set($('#mc-text'), tx && !p.field && !p.box && !p.stamp && !p.tick); set($('#mc-shape').nextElementSibling, p && p.kind === 'shape' && !p.area && !p.cbox); set($('#mc-check'), p && p.tick);
   set($('#mc-stamp').nextElementSibling, tx && p.stamp); set($('#mc-sigmenu'), p && p.kind === 'img');
 }
 function syncMuBtns() { syncToolBtns(); for (const k of ['hl', 'ul', 'st']) $('#mu-' + k).classList.toggle('on', !!(pending && pending.kind === 'mu' && pending.mu === k)); }
@@ -4508,7 +4509,7 @@ $('#an-field').addEventListener('click', () => setPending(pending && pending.fie
 $('#an-box').addEventListener('click', () => setPending(pending && pending.box ? null : textTpl({ ...defText(), text: '', fs: 12, bc: '#111111', bw: 1, box: true })));
 const textTpl = (o) => ({ kind: 'text', text: '請輸入文字', fs: 14, color: '#111111', bold: false, bc: '', bw: 2, ...o });
 $('#mc-text').addEventListener('click', () => setPending(pending && pending.kind === 'text' && !pending.field && !pending.box && !pending.stamp ? null : textTpl(defText())));
-$('#mc-check').addEventListener('click', () => setPending(pending && pending.cbox ? null : { kind: 'shape', ...defShape(), shape: 'cbox', color: '#111111', fillc: '', lw: 1.5, ls: 'solid', op: 1, on: false, cbox: true }));
+$('#mc-check').addEventListener('click', () => setPending(pending && pending.tick ? null : textTpl({ ...defText(), text: '✔', fs: 16, bold: true, color: '#111111', tick: true })));   // beta:剔選框改為直接加剔號
 const STAMPS = [['', '揀圖章…'], ['已批核', '已批核'], ['已收到', '已收到'], ['已審閱', '已審閱'], ['已核實', '已核實'], ['機密', '機密'], ['副本', '副本'], ['__date', '今日日期']];
 for (const [v, t] of STAMPS) $('#mc-stamp').append(new Option(t, v));
 $('#mc-stamp').addEventListener('change', (e) => {
