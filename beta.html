@@ -653,6 +653,7 @@ body.fpainting .wf { display: none; }
 .sgink button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 2px var(--panel); padding: 0; cursor: pointer; }
 .sgink button.on { border-color: var(--accent); }
 
+.vpop .zmx { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; } .vpop .zmx .mi { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; } .vpop .zmx .mi:hover { background: var(--panel-2); }
 .ctabs { display: flex; gap: 4px; margin: -4px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .ctabs[hidden] { display: none; }
 .ctabs button { flex: 1; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; font-size: 13px; }
@@ -804,16 +805,14 @@ body.fpainting .wf { display: none; }
   <div class="ribbon">
     <div class="tabbar gut" role="tablist" aria-label="工具分類">
       <button class="tab" role="tab" id="tab-file" data-lb="檔案" aria-selected="false" aria-controls="pn-file" data-tab="file" tabindex="-1" title="檔案" aria-label="檔案"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></button>
-      <button class="tab" role="tab" id="tab-view" data-lb="檢視" aria-selected="false" aria-controls="pn-view" data-tab="view" tabindex="-1" title="檢視" aria-label="檢視"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button class="tab" role="tab" id="tab-annot" data-lb="註解" aria-selected="false" aria-controls="pn-annot" data-tab="annot" tabindex="-1" title="註解" aria-label="註解"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H8l-4-4V10z" transform="translate(0 -2)"/><path d="M4 21h16" stroke-width="2.6"/></svg></button>
-      <button class="tab" role="tab" id="tab-content" data-lb="填寫及簽署" aria-selected="true" aria-controls="pn-content" data-tab="content" title="填寫" aria-label="填寫"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M4 21h16"/></svg></button>
+      <button class="tab" role="tab" id="tab-content" data-lb="填寫及註解" aria-selected="true" aria-controls="pn-content" data-tab="content" title="填寫及註解" aria-label="填寫及註解"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M4 21h16"/></svg></button>
       <button class="tab" role="tab" id="tab-tools" data-lb="其它工具" aria-selected="false" aria-controls="pn-tools" data-tab="tools" tabindex="-1" title="工具" aria-label="工具"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a5 5 0 0 1-7 4.5L6 19.5 4.5 18l8-8A5 5 0 0 1 17 3l-3 3 2 2z"/></svg></button>
     <span style="flex:1"></span><button class="btn ib flat" id="undo" disabled title="復原(Ctrl/Cmd+Z)" aria-label="復原"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="btn ib flat" id="redo" disabled title="重做(Ctrl/Cmd+Shift+Z)" aria-label="重做"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     </div>
     <div class="tpanel gut" id="pn-file" role="tabpanel" aria-labelledby="tab-file" hidden>
-      <div class="grp"><div class="ctl"><button class="btn ib" id="open" data-lb="開啟" title="開啟 PDF" aria-label="開啟 PDF"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2"/><path d="M3 18l3-8h16l-3 8z"/></svg></button><button class="btn ib" id="save" data-lb="儲存" disabled title="儲存:直接覆蓋原檔(Ctrl+S)。Chrome / Edge 支援;其他瀏覽器會改為下載" aria-label="儲存"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg></button><button class="btn ib primary" id="export" data-lb="另存" disabled title="另存新檔:揀位置同檔名(Chrome / Edge;其他瀏覽器改為下載)" aria-label="另存新檔"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v3M6 3v18h6"/><path d="M13 20l.7-3L20 10.7l2.3 2.3L16 19.3z"/></svg></button><button class="btn ib" id="print" data-lb="列印" disabled title="列印(Ctrl+P):列印包含所有編輯嘅 PDF" aria-label="列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button><button class="btn ib" id="print-img" data-lb="圖像列印" disabled title="圖像列印:將每頁轉成圖片再列印,冇頁首頁尾,紙張大小同方向自動配合(唔使調列印設定)" aria-label="圖像列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M9 19.5l2-2 1.5 1.5 1-1 1.5 1.5"/></svg></button><button class="btn ib" id="close-file" data-lb="關閉" disabled title="關閉檔案" aria-label="關閉檔案"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M10 11l5 5M15 11l-5 5"/></svg></button></div></div>
+      <div class="grp"><div class="ctl"><button class="btn ib" id="open" data-lb="開啟" title="開啟 PDF" aria-label="開啟 PDF"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2"/><path d="M3 18l3-8h16l-3 8z"/></svg></button><button class="btn ib" id="save" data-lb="儲存" disabled title="儲存:直接覆蓋原檔(Ctrl+S)。Chrome / Edge 支援;其他瀏覽器會改為下載" aria-label="儲存"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg></button><button class="btn ib primary" id="export" data-lb="另存" disabled title="另存新檔:揀位置同檔名(Chrome / Edge;其他瀏覽器改為下載)" aria-label="另存新檔"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v3M6 3v18h6"/><path d="M13 20l.7-3L20 10.7l2.3 2.3L16 19.3z"/></svg></button><select id="bt-print" data-lb="列印" aria-label="列印" title="列印" hidden><option value="print">列印(Ctrl+P)</option><option value="print-img">圖像列印(冇頁首頁尾,紙張自動配合)</option></select><span hidden><button class="btn ib" id="print" data-lb="列印" disabled title="列印(Ctrl+P):列印包含所有編輯嘅 PDF" aria-label="列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button><button class="btn ib" id="print-img" data-lb="圖像列印" disabled title="圖像列印:將每頁轉成圖片再列印,冇頁首頁尾,紙張大小同方向自動配合(唔使調列印設定)" aria-label="圖像列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M9 19.5l2-2 1.5 1.5 1-1 1.5 1.5"/></svg></button><button class="btn ib" id="close-file" data-lb="關閉" disabled title="關閉檔案" aria-label="關閉檔案"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M10 11l5 5M15 11l-5 5"/></svg></button></span></div></div>
     </div>
-    <div class="tpanel gut" id="pn-view" role="tabpanel" aria-labelledby="tab-view" hidden>
+    <div class="tpanel gut" id="pn-view" role="tabpanel" aria-labelledby="tab-view" hidden style="display:none">
       <div class="grp"><div class="ctl">
         <button class="btn ib" id="vw-zoom" data-lb="縮放" aria-haspopup="menu" title="縮放:設定放大比例(25%–1000%)" aria-label="縮放"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg></button>
         <div class="seg" role="group" aria-label="符合方式"><button type="button" class="ibs" id="vw-fit-page" data-fit="page" data-lb="符合頁面" title="符合頁面" aria-label="符合頁面"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button type="button" class="ibs" id="vw-fit-width" data-fit="width" data-lb="符合闊度" title="符合闊度" aria-label="符合闊度"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button><button type="button" class="ibs" id="vw-fit-actual" data-fit="actual" data-lb="實際大小 100%" title="實際大小 100%" aria-label="實際大小 100%"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 15V9l-2 1M14 9h2v6h-2z"/></svg></button></div>
@@ -822,26 +821,28 @@ body.fpainting .wf { display: none; }
       </div><div class="gl">檢視</div></div>
       <span class="tip" id="vw-tip"></span>
     </div>
-    <div class="tpanel gut" id="pn-annot" role="tabpanel" aria-labelledby="tab-annot" hidden>
+    <div class="tpanel gut" id="pn-annot" role="tabpanel" aria-labelledby="tab-annot" hidden style="display:none">
       <div class="grp"><div class="ctl"><div class="seg" role="group" aria-label="游標工具"><button id="an-hand" data-lb="拖動" class="on ibs" title="拖動頁面;偵測格同物件虛線會隱藏,撳頁面唔會輸入" aria-label="拖動頁面"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7.5M14 11.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2 6-5.5 6S7 18 6 15.5l-1.2-2.7a1.4 1.4 0 0 1 2.4-1.4L8 13"/></svg></button><button id="an-type" data-lb="選擇" class="ibs" title="選擇:撳物件選取、移動、拉大細;喺空白位置拖拉可框選多個物件" aria-label="選擇物件"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l13 8-6 1.8L9.5 19z"/><path d="M12.5 13l4 5"/></svg></button></div></div></div>
       <div class="grp"><div class="ctl"><div class="seg" role="group" aria-label="文字標記"><button type="button" id="mu-hl" data-lb="螢光筆" class="ibs" title="螢光筆:喺文字上面拖過就標記(Esc 取消)" aria-label="螢光筆:喺文字上面拖過就標記(Esc 取消)"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="#ffe600" stroke="none"/><path d="M7.5 7.5h9M12 7.5v9"/></svg></button><button type="button" id="mu-ul" data-lb="底線" class="ibs" title="劃底線:喺文字上面拖過就加底線(Esc 取消)" aria-label="劃底線:喺文字上面拖過就加底線(Esc 取消)"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9M12 4.5v11.5"/><path d="M5 20h14" stroke="#f08a00" stroke-width="2.2"/></svg></button><button type="button" id="mu-st" data-lb="刪除線" class="ibs" title="刪除線:喺文字上面拖過就加刪除線(Esc 取消)" aria-label="刪除線:喺文字上面拖過就加刪除線(Esc 取消)"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5h9M12 4.5v15"/><path d="M4 12h16" stroke="#f08a00" stroke-width="2.2"/></svg></button></div></div></div>
       <div class="grp"><div class="ctl">
         <button class="btn ib" id="an-area" data-lb="區域螢光" title="區域螢光筆:拖出一個範圍,塗上半透明螢光色(文字仍然睇到)。可喺右邊改顏色(Esc 取消)" aria-label="區域螢光筆"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="#ffe600" fill-opacity=".75" stroke="none"/><path d="M7 10h6M7 14h9"/></svg></button>
         <button class="btn ib" id="an-field" data-lb="文字欄" title="加入文字欄:喺頁面拖出範圍,即可輸入文字,字體跟拖出嚟嘅高度(冇框、冇底線;唔會偵測格仔,Esc 取消)" aria-label="加入文字欄"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h10M8.5 6v12"/><path d="M17.5 5v14M15.2 5h4.6M15.2 19h4.6" stroke="#f08a00" stroke-width="2"/></svg></button>
         <button class="btn ib" id="an-box" data-lb="文字方塊" title="加入文字格:拖出一個文字框,可自由調整大細,預設多行、大細唔隨內容改變(Esc 取消)" aria-label="加入文字格"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M6.5 14l2-5.5 2 5.5M7.3 12.2h2.4M13 9h5M13 11.8h5M6.5 16.8h11"/></g></svg></button>
-        <select id="mc-shape" data-lb="圖案" aria-label="圖案" hidden><option value="">加入圖案…</option><option value="rect">長方形</option><option value="tri">三角形</option><option value="ellipse">圓形</option><option value="arrow">實心箭咀</option><option value="rrect">圓角長方形</option><option value="line">直線</option><option value="larrow">線形箭咀</option><option value="check">剔號</option><option value="xmark">交叉</option></select>
-        <select id="mc-stamp" data-lb="圖章" aria-label="圖章" hidden></select>
       </div><div class="gl">文字、圖案與圖章</div></div>
     </div>
       <div class="tpanel gut" id="pn-content" role="tabpanel" aria-labelledby="tab-content">
       <div class="grp"><div class="ctl"><div class="seg" role="group" aria-label="游標工具"><button id="tool-hand" data-lb="拖動" class="ibs" title="拖動頁面;偵測格同物件虛線會隱藏,撳頁面唔會輸入" aria-label="拖動頁面"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7.5M14 11.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2 6-5.5 6S7 18 6 15.5l-1.2-2.7a1.4 1.4 0 0 1 2.4-1.4L8 13"/></svg></button><button id="ct-type" data-lb="選擇" class="ibs" title="選擇:撳物件選取、移動、拉大細;喺空白位置拖拉可框選多個物件" aria-label="選擇物件"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l13 8-6 1.8L9.5 19z"/><path d="M12.5 13l4 5"/></svg></button></div></div></div>
       <div class="grp"><div class="ctl">
-        
-        <button class="btn ib" id="tool-fill" data-lb="感應填寫" aria-pressed="false" title="感應填寫(撳一下開啟,再撳一下關閉):行近可能係輸入格嘅位置會自動顯示輸入格,撳一下就輸入(剔選框就剔);附近搵唔到輸入格時游標變十字,拖出一個框就加入該大細嘅文字欄;撳空白位置會取消選取" aria-label="感應填寫"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6M9 20h6M12 4v16"/></svg></button>
-        <button class="btn ib" id="mc-text" data-lb="加入文字" title="加入文字" aria-label="加入文字"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6V4h12v2M10 4v13M7 17h6"/><path d="M18 14v6M15 17h6"/></svg></button>
+        <button class="btn ib" id="tool-fill" data-lb="文字" aria-pressed="false" title="文字(撳一下開啟,再撳一下關閉):撳偵測到嘅格就直接填(剔選框就剔);喺空白位置撳一下加入文字;拖出一個框就加入跟框高嘅文字欄。要框線可以喺右邊「風格設定」加" aria-label="文字"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6M9 20h6M12 4v16"/></svg></button>
+        <span hidden><button class="btn ib" id="mc-text" data-lb="加入文字" title="加入文字" aria-label="加入文字"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6V4h12v2M10 4v13M7 17h6"/><path d="M18 14v6M15 17h6"/></svg></button></span>
         <button class="btn ib" id="mc-check" data-lb="剔選框" title="加入剔選框:撳頁面放置,之後撳一下就剔/取消(Esc 取消)" aria-label="加入剔選框"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6.5"/></svg></button>
         <button class="btn ib dd" id="mc-sigmenu" data-lb="加入簽署" aria-haspopup="menu" aria-expanded="false" title="簽名" aria-label="簽名"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M15 4l5 5-9 9H6v-5z"/></svg></button>
-        <input type="file" id="mc-file" accept="image/*" hidden></div><div class="gl">簽名</div></div>
+        <input type="file" id="mc-file" accept="image/*" hidden></div><div class="gl">填寫</div></div>
+      <div class="grp"><div class="ctl">
+        <select id="bt-mu" data-lb="標記" aria-label="標記" title="標記文字或範圍" hidden><option value="mu-hl">螢光筆(拖過文字;拖過空白位置就塗範圍)</option><option value="mu-ul">底線(拖過文字)</option><option value="mu-st">刪除線(拖過文字)</option></select>
+        <select id="mc-shape" data-lb="圖案" aria-label="圖案" hidden><option value="">加入圖案…</option><option value="rect">長方形</option><option value="tri">三角形</option><option value="ellipse">圓形</option><option value="arrow">實心箭咀</option><option value="rrect">圓角長方形</option><option value="line">直線</option><option value="larrow">線形箭咀</option><option value="check">剔號</option><option value="xmark">交叉</option></select>
+        <select id="mc-stamp" data-lb="圖章" aria-label="圖章" hidden></select>
+      </div><div class="gl">註解</div></div>
       <span class="tip" id="mc-tip"></span>
     </div>
     <div class="tpanel gut" id="pn-add" role="tabpanel" aria-labelledby="tab-add" hidden style="display:none">
@@ -2887,6 +2888,7 @@ function zoomPanel(btn) {
     rg.addEventListener('input', () => { setZoom(fromS(+rg.value)); nm.value = Math.round(S.zoom * 100); });
     nm.addEventListener('change', () => { setZoom((+nm.value || 100) / 100); sync(); });
     row1.append(rg, nm, el('span', '', '%')); p.append(row1);
+    { const row2 = el('div', 'zmx'); for (const id of ['vw-fit-page', 'vw-fit-width', 'vw-fit-actual', 'vw-rot']) { const src = $('#' + id), b = el('button', 'mi'); b.type = 'button'; b.title = src.title; b.innerHTML = src.querySelector('svg').outerHTML + '<span></span>'; b.lastChild.textContent = src.dataset.lb; b.addEventListener('click', (ev) => { src.dispatchEvent(new MouseEvent('click', { shiftKey: ev.shiftKey })); sync(); }); row2.append(b); } p.append(row2); }   // beta:檢視分頁已取消
     sync();
   });
 }
@@ -4194,7 +4196,7 @@ function bindMarkLayer(mv, pi) {
     const me = e.target.closest('.mk');
     if (!me) {
       if (S.tool === 'fill' && !e.shiftKey && e.button === 0) {
-        e.preventDefault(); const k = pg.W / r.width, c = nearCell(p, k), st = p;
+        const hadSel = !!(S.selMark || S.multi.length || editNode || S.actCell); e.preventDefault(); const k = pg.W / r.width, c = nearCell(p, k), st = p;
         selectMark(null); if (S.actCell) S.actCell = null;   // 撳空白位置 / 撳格:取消選取所有物件
         let gh = null, last = p;
         const mvH = (ev) => { if (c) return; last = pt(ev, r, pg); if (!gh && Math.hypot(last.x - st.x, last.y - st.y) > 6 * k) { gh = el('div', 'mk-ghost'); mv.append(gh); }
@@ -4203,8 +4205,8 @@ function bindMarkLayer(mv, pi) {
           const q = pt(ev, r, pg), far = Math.hypot(q.x - st.x, q.y - st.y) > 8 * k;
           S.hov = null; renderHints(pi);
           if (c) { if (!far) openCell(pi, c); return; }
-          if (!far) return;   // 單撳空白位置:只係取消選取
-          pending = textTpl({ ...defText(), text: '', fs: 12, bc: '', field: true }); placePending(pi, st, q); };
+          if (!far) { if (!hadSel) { pending = textTpl(defText()); placePending(pi, st, null).then(() => setPending(null)); } return; }   // beta:單撳空白位置:有嘢揀住就取消選取,冇就加入文字
+          pending = Math.abs(q.y - st.y) / pg.vp.scale > 40 ? textTpl({ ...defText(), text: '', fs: 12, bc: '', bw: 1, box: true }) : textTpl({ ...defText(), text: '', fs: 12, bc: '', field: true }); placePending(pi, st, q); };   // beta:拖得高(> 40pt)= 多行文字方塊(冇框),矮 = 單行文字欄
         window.addEventListener('pointerup', up); window.addEventListener('pointermove', mvH); return;
       }
       e.preventDefault(); const k = pg.W / r.width, hit = e.shiftKey ? null : cellHit(pi, p, k);
@@ -4230,6 +4232,7 @@ function bindMarkLayer(mv, pi) {
     if (drag && drag.type === 'create' && pending && pending.kind === 'mu') {   // 即時顯示會標記到嘅字
       const pg = S.pages[pi], a = drag.start, p = pt(e, drag.r, pg); ghost.className = 'mk-mugh'; ghost.removeAttribute('style'); ghost.textContent = '';
       if (Math.hypot(p.x - a.x, p.y - a.y) < 6) return;
+      if (pending.mu === 'hl' && !muHit(pg, a, p)) { const d = el('i'); Object.assign(d.style, { left: (Math.min(a.x, p.x) / pg.W * 100) + '%', top: (Math.min(a.y, p.y) / pg.H * 100) + '%', width: (Math.abs(p.x - a.x) / pg.W * 100) + '%', height: (Math.abs(p.y - a.y) / pg.H * 100) + '%' }); ghost.append(d); return; }
       for (const r of muRects(pg, a, p)) { const d = el('i'); Object.assign(d.style, { left: (r[0] / pg.W * 100) + '%', top: (r[1] / pg.H * 100) + '%', width: ((r[2] - r[0]) / pg.W * 100) + '%', height: ((r[3] - r[1]) / pg.H * 100) + '%' }); ghost.append(d); }
       return;
     }
@@ -4304,6 +4307,11 @@ function caretAt(cl, pt) {   // 揀最近嘅行,再揀最近嘅字邊界(Word �
   for (let i = 0; i < cl.chars.length; i++) { const c = cl.chars[i]; if (c.li < li) { idx = i + 1; continue; } if (c.li > li) break; if (pt.x < (c.x0 + c.x1) / 2) { idx = i; found = true; break; } idx = i + 1; }
   return idx;
 }
+function muHit(pg, p, q) {   // beta:拖出嘅範圍入面有冇字(冇文字層就當冇)
+  const cl = pg.text && pg.text.length ? charList(pg) : null; if (!cl || !cl.chars.length) return false;
+  const rs = muRects(pg, p, q), x0 = Math.min(p.x, q.x) - 2, x1 = Math.max(p.x, q.x) + 2, y0 = Math.min(p.y, q.y) - 2, y1 = Math.max(p.y, q.y) + 2;
+  return rs.some((r) => r[0] < x1 && r[2] > x0 && r[1] < y1 && r[3] > y0);
+}
 function muRects(pg, p, q) {
   const cl = pg.text && pg.text.length ? charList(pg) : null;
   if (!cl || !cl.chars.length) return [[Math.min(p.x, q.x), Math.min(p.y, q.y), Math.max(p.x, q.x), Math.max(p.y, q.y)]];   // 冇文字層(例如掃描件):用拖出嘅範圍
@@ -4315,6 +4323,7 @@ async function placePending(pi, p, q) {
   const t = pending; const pg = S.pages[pi];
   if (t.kind === 'mu') {
     if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 6) return;   // 要拖過文字先標記;工具保持開住
+    if (t.mu === 'hl' && !muHit(pg, p, q)) { pending = { kind: 'shape', ...defShape(), shape: 'rect', color: '', fillc: t.color || '#ffe600', op: 0.4, lw: 0, area: true }; await placePending(pi, p, q); setPending(t); return; }   // beta:螢光筆拖過冇字嘅位置 = 區域螢光
     const rs = muRects(pg, p, q); if (!rs.length) return; const x0 = Math.min(...rs.map((r) => r[0])), y0 = Math.min(...rs.map((r) => r[1])), x1 = Math.max(...rs.map((r) => r[2])), y1 = Math.max(...rs.map((r) => r[3]));
     const m = { id: mkSeq++, page: pi, kind: 'mu', mu: t.mu, color: t.color, lw: t.lw, ls: t.ls, x0, y0, x1, y1, rects: rs.map((r) => [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0]) };
     S.marks.push(m); await refreshMark(m); updateExportState(); record(); return;
@@ -4438,7 +4447,7 @@ $('#an-box').addEventListener('click', () => setPending(pending && pending.box ?
 const textTpl = (o) => ({ kind: 'text', text: '請輸入文字', fs: 14, color: '#111111', bold: false, bc: '', bw: 2, ...o });
 $('#mc-text').addEventListener('click', () => setPending(pending && pending.kind === 'text' && !pending.field && !pending.box && !pending.stamp ? null : textTpl(defText())));
 $('#mc-check').addEventListener('click', () => setPending(pending && pending.cbox ? null : { kind: 'shape', ...defShape(), shape: 'cbox', color: '#111111', fillc: '', lw: 1.5, ls: 'solid', op: 1, on: false, cbox: true }));
-const STAMPS = [['', '揀圖章…'], ['已批核', '已批核'], ['已收到', '已收到'], ['已審閱', '已審閱'], ['已核實', '已核實'], ['機密', '機密'], ['副本', '副本'], ['__date', '今日日期'], ['✔', '✔ 剔號'], ['✘', '✘ 交叉']];
+const STAMPS = [['', '揀圖章…'], ['已批核', '已批核'], ['已收到', '已收到'], ['已審閱', '已審閱'], ['已核實', '已核實'], ['機密', '機密'], ['副本', '副本'], ['__date', '今日日期']];
 for (const [v, t] of STAMPS) $('#mc-stamp').append(new Option(t, v));
 $('#mc-stamp').addEventListener('change', (e) => {
   const v = e.target.value; e.target.value = ''; if (!v) return;
@@ -5280,6 +5289,20 @@ for (const e of document.querySelectorAll('[data-lb]:not(select)')) { e.classLis
 $('#mc-shape').value = 'rect';
 iconSelect($('#mc-shape'), (v) => SHP[v] || SHP.rect, { skipEmpty: true });
 iconSelect($('#mc-stamp'), () => KIC.stamp, { fixed: true, skipEmpty: true });
+
+{ const sel = $('#bt-print'); iconSelect(sel, () => $('#print svg').innerHTML, { fixed: true });
+  const b = sel.nextElementSibling, dis = () => { b.disabled = $('#print').disabled; }; dis();
+  new MutationObserver(dis).observe($('#print'), { attributes: true, attributeFilter: ['disabled'] });
+  sel.addEventListener('change', () => { const t = $('#' + sel.value); if (t && !t.disabled) t.click(); }); }
+
+/* beta:合併「註解」入「填寫及註解」:文字/標記改做下拉,原本嘅掣收埋,照撳佢哋嘅程式 */
+for (const id of ['bt-mu']) {
+  const sel = $('#' + id), keys = [...sel.options].map((o) => o.value);
+  iconSelect(sel, (v) => { const sv = $('#' + v + ' svg'); return sv ? sv.innerHTML : ''; });
+  sel.addEventListener('change', () => { const b = $('#' + sel.value); if (b) b.click(); });
+  const sync = () => { const on = keys.find((k) => $('#' + k).classList.contains('on')); sel.nextElementSibling.classList.toggle('on', !!on); if (on && sel.value !== on) sel.value = on; };
+  const mo = new MutationObserver(sync); for (const k of keys) mo.observe($('#' + k), { attributes: true, attributeFilter: ['class'] });
+}
 iconSelect($('#mk-font'), () => KIC.font, { showText: true, cls: 'fsel', sepFrom: (v) => v === '__local' || v.startsWith('local:'), itemStyle: (v) => 'font-family:' + (v === 'serif' ? '"Noto Serif TC",serif' : v === 'mono' ? 'var(--mono)' : '"Noto Sans TC",sans-serif') });
 iconSelect($('#e-dfmt'), () => KIC.date);
 iconSelect($('#e-dec'), () => KIC.dec);
