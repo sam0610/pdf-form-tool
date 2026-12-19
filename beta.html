@@ -105,6 +105,7 @@ select, .inl select { padding: 4px 8px; border: 1px solid var(--line); border-ra
 .seg button { border: 0; background: transparent; padding: 5px 12px; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--ink); color: var(--panel); }
+.aosw { align-self: center; margin-left: 4px; } .aosw button { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px; font-size: 12.5px; white-space: nowrap; } .aosw button.on { background: var(--accent, #1f6feb); color: #fff; }   /* beta:輸出方式開關 */
 
 /* ---------- 主區 ---------- */
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
@@ -822,7 +823,7 @@ body.fpainting .wf { display: none; }
     <span style="flex:1"></span><button class="btn ib flat" id="undo" disabled title="復原(Ctrl/Cmd+Z)" aria-label="復原"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="btn ib flat" id="redo" disabled title="重做(Ctrl/Cmd+Shift+Z)" aria-label="重做"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     </div>
     <div class="tpanel gut" id="pn-file" role="tabpanel" aria-labelledby="tab-file" hidden>
-      <div class="grp"><div class="ctl"><button class="btn ib" id="open" data-lb="開啟" title="開啟 PDF" aria-label="開啟 PDF"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2"/><path d="M3 18l3-8h16l-3 8z"/></svg></button><button class="btn ib" id="save" data-lb="儲存" disabled title="儲存:直接覆蓋原檔(Ctrl+S)。Chrome / Edge 支援;其他瀏覽器會改為下載" aria-label="儲存"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg></button><button class="btn ib primary" id="export" data-lb="另存" disabled title="另存新檔:揀位置同檔名(Chrome / Edge;其他瀏覽器改為下載)" aria-label="另存新檔"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v3M6 3v18h6"/><path d="M13 20l.7-3L20 10.7l2.3 2.3L16 19.3z"/></svg></button><select id="bt-print" data-lb="列印" aria-label="列印" title="列印" hidden><option value="print">列印(Ctrl+P)</option><option value="print-img">圖像列印(冇頁首頁尾,紙張自動配合)</option></select><span hidden><button class="btn ib" id="print" data-lb="列印" disabled title="列印(Ctrl+P):列印包含所有編輯嘅 PDF" aria-label="列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button><button class="btn ib" id="print-img" data-lb="圖像列印" disabled title="圖像列印:將每頁轉成圖片再列印,冇頁首頁尾,紙張大小同方向自動配合(唔使調列印設定)" aria-label="圖像列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M9 19.5l2-2 1.5 1.5 1-1 1.5 1.5"/></svg></button><button class="btn ib" id="close-file" data-lb="關閉" disabled title="關閉檔案" aria-label="關閉檔案"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M10 11l5 5M15 11l-5 5"/></svg></button></span></div></div>
+      <div class="grp"><div class="ctl"><button class="btn ib" id="open" data-lb="開啟" title="開啟 PDF" aria-label="開啟 PDF"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2"/><path d="M3 18l3-8h16l-3 8z"/></svg></button><button class="btn ib" id="save" data-lb="儲存" disabled title="儲存:直接覆蓋原檔(Ctrl+S)。Chrome / Edge 支援;其他瀏覽器會改為下載" aria-label="儲存"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg></button><button class="btn ib primary" id="export" data-lb="另存" disabled title="另存新檔:揀位置同檔名(Chrome / Edge;其他瀏覽器改為下載)" aria-label="另存新檔"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v3M6 3v18h6"/><path d="M13 20l.7-3L20 10.7l2.3 2.3L16 19.3z"/></svg></button><span class="seg aosw" id="ao-sw" role="group" aria-label="輸出方式"><button type="button" data-ao="edit" title="可再編輯:打嘅字、螢光筆、形狀輸出成註解,Foxit / Acrobat 都改得到" aria-label="可再編輯"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>可改</span></button><button type="button" data-ao="flat" title="壓平(最終版):全部變成頁面內容,其他人改唔到" aria-label="壓平"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>壓平</span></button></span><select id="bt-print" data-lb="列印" aria-label="列印" title="列印" hidden><option value="print">列印(Ctrl+P)</option><option value="print-img">圖像列印(冇頁首頁尾,紙張自動配合)</option></select><span hidden><button class="btn ib" id="print" data-lb="列印" disabled title="列印(Ctrl+P):列印包含所有編輯嘅 PDF" aria-label="列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button><button class="btn ib" id="print-img" data-lb="圖像列印" disabled title="圖像列印:將每頁轉成圖片再列印,冇頁首頁尾,紙張大小同方向自動配合(唔使調列印設定)" aria-label="圖像列印"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M9 19.5l2-2 1.5 1.5 1-1 1.5 1.5"/></svg></button><button class="btn ib" id="close-file" data-lb="關閉" disabled title="關閉檔案" aria-label="關閉檔案"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M10 11l5 5M15 11l-5 5"/></svg></button></span></div></div>
     </div>
     <div class="tpanel gut" id="pn-view" role="tabpanel" aria-labelledby="tab-view" hidden style="display:none">
       <div class="grp"><div class="ctl">
@@ -2175,7 +2176,7 @@ async function exportPdf() {
   const n = allFields().length, nm = S.marks.length;
   setBusy(true, '產生 PDF…'); await tick();
   try {
-    const bytes = await checkedBuild();
+    S.annotOut = aoEdit(); let bytes; try { bytes = await checkedBuild(); } finally { S.annotOut = false; }
     const dl = await (window.claude && window.claude.use ? window.claude.use('downloads') : null);
     const base = (S.name || 'form').replace(/\.pdf$/i, '').replace(/_(edited|fillable)$/, '');
     setBusy(false); const fname = await askFileName(base + (n ? '_fillable' : '_edited'));
@@ -2289,6 +2290,10 @@ async function verifyOutput(bytes) {
   } finally { if (doc) { try { doc.destroy(); } catch (e) { /* 忽略 */ } } }
   return { ok: !bad.length, problems: bad };
 }
+/* beta:輸出方式 — 可再編輯(註解)/ 壓平;記住上次揀嘅 */
+const aoEdit = () => { try { return localStorage.getItem('pdfform-annot') !== 'flat'; } catch (e) { return true; } };
+{ const sw = $('#ao-sw'); const sync = () => { const ed = aoEdit(); for (const b of sw.children) { const on = (b.dataset.ao === 'edit') === ed; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+  sw.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; try { localStorage.setItem('pdfform-annot', b.dataset.ao); } catch (x) { /* 私密模式 */ } sync(); toast(b.dataset.ao === 'edit' ? '儲存時:打嘅字、螢光筆、形狀可以喺 Foxit / Acrobat 再改' : '儲存時:全部壓平,其他人改唔到'); }); sync(); }
 async function checkedBuild() {   // 砌輸出檔 + 驗證;唔通過就拋錯,唔俾寫入
   const bytes = await buildPdf();
   setBusy(true, '檢查輸出檔…'); await tick();
@@ -2302,7 +2307,7 @@ async function savePdf(asNew) {   // asNew = 另存:一定彈出「另存新檔�
   const name = asNew ? (S.name || 'form').replace(/\.pdf$/i, '').replace(/_(edited|fillable)$/, '') + (allFields().length ? '_fillable.pdf' : '_edited.pdf') : (S.name || 'form.pdf').replace(/(\.pdf)?$/i, '.pdf');
   setBusy(true, '儲存中…'); await tick();
   try {
-    const bytes = await checkedBuild();
+    S.annotOut = aoEdit(); let bytes; try { bytes = await checkedBuild(); } finally { S.annotOut = false; }
     let h = asNew ? null : S.fh;
     if (h && h.requestPermission && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null;
     if (!h) { h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); S.fh = h; }
@@ -4733,6 +4738,57 @@ function signDialog(fromEdit) {
 }
 
 /* 輸出:將內容燒入 PDF */
+/* beta:輸出成 PDF 標準註解(FreeText / Highlight / Square / Line…),Foxit、Acrobat 都可以再改;外觀(/AP)用返畫面嘅 PNG,未改之前一模一樣 */
+function annotKind(m) {
+  if (m.kind === 'text') return m.stamp || !String(m.text || '').trim() ? null : 'FreeText';
+  if (m.kind === 'mu') return m.rects && m.rects.length ? { hl: 'Highlight', ul: 'Underline', st: 'StrikeOut' }[m.mu] || null : null;
+  if (m.kind === 'shape') return m.area || m.shape === 'rect' ? 'Square' : m.shape === 'ellipse' ? 'Circle' : /^(line|larrow)$/.test(m.shape) ? 'Line' : null;
+  return null;
+}
+const AO_RGB = (c) => { const h = String(c || '#000000').replace('#', ''); return h.length >= 6 ? [0, 2, 4].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) / 255 * 1000) / 1000) : null; };
+const AO_XML = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const AO_FAM = (m) => m.font === 'serif' ? "PMingLiU,'Songti TC',serif" : m.font === 'mono' ? "MingLiU,monospace" : "'Microsoft JhengHei','PingFang TC',Helvetica,sans-serif";
+function addAnnot(pdf, page, pg, m, a, img) {
+  const { PDFName, PDFHexString, PDFString } = PDFLib; const ctx = pdf.context, sub = annotKind(m), R2 = (v) => Math.round(v * 1000) / 1000;
+  /* 圖片喺頁面嘅位置:原點 (ox, oy)、角度 phi(同 drawMarks 壓平嘅計法一樣) */
+  let ox = a.x, oy = a.y, phi = a.rot;
+  if (m.rot) { phi = a.rot - m.rot; const r = phi * Math.PI / 180, [cx, cy] = pg.vp.convertToPdfPoint((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2); ox = cx - (a.w / 2 * Math.cos(r) - a.h / 2 * Math.sin(r)); oy = cy - (a.w / 2 * Math.sin(r) + a.h / 2 * Math.cos(r)); }
+  const r = phi * Math.PI / 180, co = Math.cos(r), si = Math.sin(r), cs = [[0, 0], [a.w, 0], [0, a.h], [a.w, a.h]].map(([u, v]) => [ox + u * co - v * si, oy + u * si + v * co]);
+  const rect = [Math.min(...cs.map((q) => q[0])), Math.min(...cs.map((q) => q[1])), Math.max(...cs.map((q) => q[0])), Math.max(...cs.map((q) => q[1]))].map(R2);
+  const res = { XObject: { Im0: img.ref } }; let gs = '';
+  if (m.op && m.op < 1) { res.ExtGState = { G0: { Type: 'ExtGState', ca: m.op, CA: m.op } }; gs = '/G0 gs '; }
+  const ap = ctx.register(ctx.stream(`q ${gs}${R2(a.w)} 0 0 ${R2(a.h)} 0 0 cm /Im0 Do Q`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, R2(a.w), R2(a.h)], Matrix: [R2(co), R2(si), R2(-si), R2(co), 0, 0], Resources: res }));
+  const now = PDFString.fromDate(new Date()), d = { Type: 'Annot', Subtype: sub, Rect: rect, F: 4, P: page.ref, NM: PDFString.of('pdfform-' + m.id), M: now, CreationDate: now, AP: { N: ap }, T: PDFHexString.fromText('PDF編輯器') };
+  if (m.op && m.op < 1) d.CA = m.op;
+  const P = (x, y) => pg.vp.convertToPdfPoint(x, y).map(R2), col = AO_RGB(m.color);
+  if (sub === 'FreeText') {
+    const txt = String(m.text), c3 = col || [0, 0, 0], fs = R2(m.fs || 12), bw = m.bc ? (m.bw || 1) : 0;
+    d.Contents = PDFHexString.fromText(txt); d.Q = Math.min(2, m.align || 0); d.BS = { W: bw };
+    d.DA = PDFString.of(`/Helv ${fs} Tf ${c3.join(' ')} rg` + (m.bc ? ` ${(AO_RGB(m.bc) || c3).join(' ')} RG` : ''));
+    const st = `font-size:${fs}pt;text-align:${['left', 'center', 'right'][d.Q]};color:${m.color || '#000000'};font-weight:${m.bold ? 'bold' : 'normal'};font-style:${m.italic ? 'italic' : 'normal'};font-family:${AO_FAM(m)}`;
+    d.DS = PDFHexString.fromText(st);
+    d.RC = PDFHexString.fromText(`<?xml version="1.0"?><body xmlns="http://www.w3.org/1999/xhtml" xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/" xfa:APIVersion="Acrobat:11.0.0" xfa:spec="2.0.2" style="${AO_XML(st)}">` + txt.split('\n').map((l) => `<p dir="ltr">${AO_XML(l) || '&#160;'}</p>`).join('') + '</body>');
+    if (!m.box && !m.field && !m.bc && !m.bg) d.IT = PDFName.of('FreeTextTypewriter');
+    if (m.bg) d.C = AO_RGB(m.bg);
+  } else if (m.kind === 'mu') {
+    d.C = col || [1, 0.9, 0];
+    d.QuadPoints = m.rects.flatMap((q) => { const x0 = m.x0 + q[0], y0 = m.y0 + q[1], x1 = m.x0 + q[2], y1 = m.y0 + q[3]; return [...P(x0, y0), ...P(x1, y0), ...P(x0, y1), ...P(x1, y1)]; });
+    if (m.mu === 'hl') d.CA = m.op || 0.4; else d.BS = { W: m.lw || 1.5 };
+  } else if (sub === 'Line') {
+    const c3 = col || [0, 0, 0]; d.C = c3; d.BS = { W: m.lw || 2 }; let p0, p1;
+    const cx = (m.x0 + m.x1) / 2, cy = (m.y0 + m.y1) / 2;
+    if (m.rot || m.ld === 'h' || !m.ld) { const L = (m.x1 - m.x0) / 2, t = (m.rot || 0) * Math.PI / 180, sx = m.fx ? -1 : 1; p0 = [cx - sx * L * Math.cos(t), cy - sx * L * Math.sin(t)]; p1 = [cx + sx * L * Math.cos(t), cy + sx * L * Math.sin(t)]; }
+    else if (m.ld === 'v') { p0 = [cx, m.fy ? m.y1 : m.y0]; p1 = [cx, m.fy ? m.y0 : m.y1]; }
+    else { p0 = [m.fx ? m.x1 : m.x0, m.fy ? m.y1 : m.y0]; p1 = [m.fx ? m.x0 : m.x1, m.fy ? m.y0 : m.y1]; }
+    d.L = [...P(...p0), ...P(...p1)];
+    if (m.shape === 'larrow') { d.LE = [PDFName.of('None'), PDFName.of('OpenArrow')]; }
+  } else {   // Square / Circle(包括區域螢光)
+    if (col && m.color) d.C = col; if (m.fillc) d.IC = AO_RGB(m.fillc); d.BS = { W: m.color ? (m.lw || 0) : 0 };
+    if (m.stx) d.Contents = PDFHexString.fromText(String(m.stx));
+  }
+  const ref = ctx.register(ctx.obj(d)), annots = page.node.lookup(PDFName.of('Annots'));
+  if (annots instanceof PDFLib.PDFArray) annots.push(ref); else page.node.set(PDFName.of('Annots'), ctx.obj([ref]));
+}
 function anchor(pg, page, x0, y0, x1, y1) {
   const [ux, uy] = pg.vp.convertToPdfPoint(x0, y1);
   return { x: ux, y: uy, w: (x1 - x0) / pg.vp.scale, h: (y1 - y0) / pg.vp.scale, rot: page.getRotation().angle };
@@ -4743,26 +4799,39 @@ S.hooks.extractEdit = async (buf) => {
     const jr = info.get(PDFName.of('PDFFormMarks')), or = info.get(PDFName.of('PDFFormOrig')); if (!jr || !or) return null;
     const dec = (ref) => PDFLib.decodePDFRawStream(d.context.lookup(ref)).decode();
     const j = JSON.parse(new TextDecoder().decode(dec(jr))); if (!j || !Array.isArray(j.marks)) return null;
-    return { orig: new Uint8Array(dec(or)), marks: j.marks };
+    const ann = {};   // beta:自己輸出嘅註解(/NM pdfform-<id>),其他程式可能改過
+    try { d.getPages().forEach((pg, pi) => { const arr = pg.node.lookup(PDFName.of('Annots')); if (!(arr instanceof PDFLib.PDFArray)) return;
+      for (let k = 0; k < arr.size(); k++) { const a = arr.lookup(k); if (!(a instanceof PDFLib.PDFDict)) continue; const nm = a.lookup(PDFName.of('NM')); const id = nm && nm.decodeText ? nm.decodeText() : ''; if (!/^pdfform-\d+$/.test(id)) continue;
+        const c = a.lookup(PDFName.of('Contents')), rc = a.lookup(PDFName.of('Rect')); ann[id.slice(8)] = { page: pi, text: c && c.decodeText ? c.decodeText().replace(/\r\n?/g, '\n') : null, rect: rc instanceof PDFLib.PDFArray ? rc.asArray().map((x) => x.asNumber()) : null }; } }); } catch (e) { console.warn('讀註解失敗', e); }
+    return { orig: new Uint8Array(dec(or)), marks: j.marks, ann };
   } catch (e) { return null; }
 };
 const _rs0 = S.hooks.reset; S.hooks.reset = () => { _rs0(); histReset(); };
 S.hooks.restoreMarks = async (ed) => {
   S.marks.length = 0; let mx = 0;
-  for (const o of ed.marks) { if (!S.pages[o.page]) continue; if (o.fa) { o.op = o.fa; delete o.fa; } S.marks.push(o); mx = Math.max(mx, o.id || 0); }
+  let synced = 0;
+  for (const o of ed.marks) { if (!S.pages[o.page]) continue; if (o.fa) { o.op = o.fa; delete o.fa; } mx = Math.max(mx, o.id || 0);
+    if (o.ao && ed.ann) {   // beta:輸出做註解嘅標記:跟返 Foxit / Acrobat 改過嘅文字、位置;註解畀人刪咗就唔還原
+      const a = ed.ann[o.id]; delete o.ao; if (!a) { synced++; continue; }
+      if (o.kind === 'text' && a.text != null && a.text !== o.text) { o.text = a.text; synced++; }
+      if (a.rect && a.page === o.page && !o.rot) { const r = S.pages[o.page].vp.convertToViewportRectangle(a.rect), nx = Math.min(r[0], r[2]), ny = Math.min(r[1], r[3]), dx = nx - Math.min(o.x0, o.x1), dy = ny - Math.min(o.y0, o.y1);
+        if (Math.hypot(dx, dy) > 2) { o.x0 += dx; o.x1 += dx; o.y0 += dy; o.y1 += dy; synced++; } } }
+    S.marks.push(o); }
   mkSeq = mx + 1; for (const m of S.marks) { try { await refreshMark(m); } catch (e) { console.warn('還原失敗', e); } }
+  if (synced) setTimeout(() => toast('已跟返其他程式改過嘅註解(' + synced + ' 處)', 5000), 600);
   renderAllMarks(); updateExportState(); histReset();
 };
 S.hooks.drawMarks = async (pdf) => {
   if (S.marks.length && S.pages.every((p) => !p.fields.length) && !S.wfDirty()) {   // 暗藏編輯資料:下次開返可以再改
     const { PDFName } = PDFLib, ctx = pdf.context, info = pdf.getInfoDict();
-    const data = S.marks.map((m) => { const o = { ...m }; delete o.url; return o; });
+    const data = S.marks.map((m) => { const o = { ...m }; delete o.url; delete o.ao; if (S.annotOut && m.url && annotKind(m)) o.ao = 1; return o; });   // ao = 呢個標記輸出咗做註解(重開時對返 Foxit / Acrobat 嘅修改)
     info.set(PDFName.of('PDFFormMarks'), ctx.register(ctx.flateStream(new TextEncoder().encode(JSON.stringify({ v: 1, marks: data })))));
     info.set(PDFName.of('PDFFormOrig'), ctx.register(ctx.flateStream(S.bytes)));
   }
   for (const m of S.marks) {
     if (!m.url) continue; const pg = S.pages[m.page], page = pdf.getPage(m.page), a = anchor(pg, page, m.x0, m.y0, m.x1, m.y1);
     const img = await pdf.embedPng(b64bytes(m.url));
+    if (S.annotOut && annotKind(m)) { try { addAnnot(pdf, page, pg, m, a, img); continue; } catch (e) { console.warn('加註解失敗,改為壓平', e); } }   // beta:可再編輯 = 輸出成標準註解
     if (m.rot) {   // 圖案旋轉:以中心點為軸
       const phi = a.rot - m.rot, r = phi * Math.PI / 180, [cx, cy] = pg.vp.convertToPdfPoint((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2);
       page.drawImage(img, { x: cx - (a.w / 2 * Math.cos(r) - a.h / 2 * Math.sin(r)), y: cy - (a.w / 2 * Math.sin(r) + a.h / 2 * Math.cos(r)), width: a.w, height: a.h, rotate: degrees(phi), opacity: m.op || 1 });
