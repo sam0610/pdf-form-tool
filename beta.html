@@ -51,6 +51,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 html { touch-action: manipulation; }   /* beta:擋雙擊放大成個網頁 */
+#stage { touch-action: pan-x pan-y; }   /* beta:iPad(闊過 900px)都要擋 Safari 自己嘅捏合縮放,交俾程式縮放頁面 */
 body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -4264,11 +4265,9 @@ function bindMarkLayer(mv, pi) {
         const up = (ev) => { window.removeEventListener('pointerup', up); window.removeEventListener('pointermove', mvH); if (gh) { gh.remove(); gh = null; }
           const q = pt(ev, r, pg), far = Math.hypot(q.x - st.x, q.y - st.y) > 8 * k;
           S.hov = null; renderHints(pi); if (S.pinched) return;
+          if (!far || !c) setTool('type');   // beta:工具用一次就返回選擇模式
           if (c) { if (!far) openCell(pi, c); return; }
-          if (!far) {   // beta:撳空白位置 = 加一段新字(連續加);上一段冇打過字就刪走
-            const prev = S.marks.filter((m) => m.kind === 'text' && !m.field && !m.box && !m.stamp && !m.cell && m.text === '請輸入文字');
-            pending = textTpl(defText()); placePending(pi, st, null).then(() => { setPending(null); setTimeout(() => { const cur = S.selMark; const rm = prev.filter((m) => m !== cur && m.text === '請輸入文字' && S.marks.includes(m)); if (rm.length) { S.marks = S.marks.filter((m) => !rm.includes(m)); for (const m of rm) renderMarks(m.page); updateExportState(); record(); } }, 120); });
-            return; }
+          if (!far) { pending = textTpl(defText()); placePending(pi, st, null).then(() => setPending(null)); return; }   // beta:撳空白位置 = 加一段字
           pending = Math.abs(q.y - st.y) / pg.vp.scale > 40 ? textTpl({ ...defText(), text: '', fs: 12, bc: '', bw: 1, box: true }) : textTpl({ ...defText(), text: '', fs: 12, bc: '', field: true }); placePending(pi, st, q); };   // beta:拖得高(> 40pt)= 多行文字方塊(冇框),矮 = 單行文字欄
         window.addEventListener('pointerup', up); window.addEventListener('pointermove', mvH); return;
       }
@@ -4386,12 +4385,12 @@ async function placePending(pi, p, q) {
   const t = pending; const pg = S.pages[pi];
   if (t.kind === 'mu') {
     if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 6) return;   // 要拖過文字先標記;工具保持開住
-    if (t.mu === 'hl' && !muHit(pg, p, q)) { pending = { kind: 'shape', ...defShape(), shape: 'rect', color: '', fillc: t.color || '#ffe600', op: 0.4, lw: 0, area: true }; await placePending(pi, p, q); setPending(t); return; }   // beta:螢光筆拖過冇字嘅位置 = 區域螢光
+    if (t.mu === 'hl' && !muHit(pg, p, q)) { pending = { kind: 'shape', ...defShape(), shape: 'rect', color: '', fillc: t.color || '#ffe600', op: 0.4, lw: 0, area: true }; await placePending(pi, p, q); return; }   // beta:螢光筆拖過冇字嘅位置 = 區域螢光
     const rs = muRects(pg, p, q); if (!rs.length) return; const x0 = Math.min(...rs.map((r) => r[0])), y0 = Math.min(...rs.map((r) => r[1])), x1 = Math.max(...rs.map((r) => r[2])), y1 = Math.max(...rs.map((r) => r[3]));
     const m = { id: mkSeq++, page: pi, kind: 'mu', mu: t.mu, color: t.color, lw: t.lw, ls: t.ls, x0, y0, x1, y1, rects: rs.map((r) => [r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0]) };
-    S.marks.push(m); await refreshMark(m); updateExportState(); record(); return;
+    setPending(null); S.marks.push(m); await refreshMark(m); updateExportState(); record(); return;
   }
-  if (!(t.cbox || (t.kind === 'text' && !t.field && !t.box && !t.stamp))) setPending(null);   // 加入文字 / 剔選框:保持開住,可以連續加入,直到撳返掣或 Esc 取消;簽署蓋一次就返回一般工具
+  setPending(null);   // beta:所有工具用一次就返回選擇模式
   const m = { id: mkSeq++, page: pi, x0: p.x, y0: p.y, x1: p.x + 10, y1: p.y + 10, ...t };
   if (m.kind === 'img') { const wPx = (t.wPt || 130) * pg.vp.scale; m.x0 = p.x - wPx / 2; m.x1 = p.x + wPx / 2; m.y0 = p.y; m.y1 = p.y + wPx / 3; }
   if (m.kind === 'shape' && !/^(line|larrow|check|xmark|cbox)$/.test(m.shape)) { const w = 130 * pg.vp.scale, h = 90 * pg.vp.scale; Object.assign(m, { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h / 2, y1: p.y + h / 2 }); }
