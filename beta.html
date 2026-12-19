@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#d62828"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>PDF編輯器 beta</title>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#d62828"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>PDF編輯器 beta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+TC:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -50,6 +50,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { touch-action: manipulation; }   /* beta:擋雙擊放大成個網頁 */
 body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -2801,6 +2802,14 @@ function setZoom(z, ax, ay) {
 }
 function stepZoom(dir) { const z = S.zoom; let n; if (dir > 0) n = ZSTEPS.find((v) => v > z + 1e-4) || ZMAX; else n = [...ZSTEPS].reverse().find((v) => v < z - 1e-4) || ZMIN; setZoom(n); }
 function zoom(d) { setZoom(S.zoom + d); }
+{ // beta:兩指手勢:第二隻手指落嘅時候,取消第一隻手指開始咗嘅拖動/拖框,唔好同縮放打交;同埋擋 iPhone 成頁放大
+  S.tp = new Set(); S.pinched = false;
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; S.tp.add(e.pointerId); if (S.tp.size > 1) { S.pinched = true; e.stopPropagation(); for (const m of document.querySelectorAll('.mv')) if (m.__cancel) m.__cancel(); } }, true);
+  const tEnd = (e) => { if (e.pointerType !== 'touch') return; S.tp.delete(e.pointerId); if (!S.tp.size) setTimeout(() => { if (!S.tp.size) S.pinched = false; }, 60); };
+  document.addEventListener('pointerup', tEnd, true); document.addEventListener('pointercancel', tEnd, true);
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
 { // 兩指捏合縮放(手機/平板):以兩指中點做中心;Safari 自帶嘅成頁縮放要擋咗
   const st = $('#stage'); let p0 = null, raf = 0, last = null;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -4071,7 +4080,7 @@ function cellPointer(e, pi, p, mv) {
   const o = { x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 }, mk = markInCell(pi, c); let moved = false;
   const pos = (ev) => ({ x: (ev.clientX - r.left) * k, y: (ev.clientY - r.top) * k });
   const editM = S.tool === 'edit', mvH = (ev) => {
-    if (!editM) return;   // 選擇模式:唔拖動 / 唔改大細
+    if (!editM || S.pinched) return;   // 選擇模式:唔拖動 / 唔改大細
     const q = pos(ev), dx = q.x - p.x, dy = q.y - p.y; if (!moved && Math.abs(dx) + Math.abs(dy) < 5 * k) return; moved = true;
     if (mode === 'move') { const w = o.x1 - o.x0, h = o.y1 - o.y0, nx = Math.max(0, Math.min(pg.W - w, o.x0 + dx)), ny = Math.max(0, Math.min(pg.H - h, o.y0 + dy)); c.x0 = nx; c.y0 = ny; c.x1 = nx + w; c.y1 = ny + h; }
     else { if (mode.includes('w')) c.x0 = Math.min(o.x0 + dx, o.x1 - 14); if (mode.includes('e')) c.x1 = Math.max(o.x1 + dx, o.x0 + 14); if (mode.includes('n')) c.y0 = Math.min(o.y0 + dy, o.y1 - 14); if (mode.includes('s')) c.y1 = Math.max(o.y1 + dy, o.y0 + 14); }
@@ -4079,6 +4088,7 @@ function cellPointer(e, pi, p, mv) {
   };
   const up = () => {
     cellBusy = false; mv.style.cursor = ''; window.removeEventListener('pointermove', mvH); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    if (S.pinched) { Object.assign(c, o); S.actCell = null; renderHints(pi); return; }   // beta:兩指手勢
     if (!editM) { S.actCell = null; renderHints(pi); openCell(pi, c); return; }   // 選擇模式:撳一下就打字 / 剔選
     S.actCell = { pi, c };
     if (!moved) { renderHints(pi); return; }   // 修改模式:撳一下 = 選中,唔輸入
@@ -4178,6 +4188,7 @@ function bindMarkLayer(mv, pi) {
     mv.style.cursor = pg._tr.r.some((q) => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]) ? 'text' : 'crosshair';
   });
   mv.addEventListener('pointerup', panEnd, true); mv.addEventListener('pointercancel', panEnd, true);
+  mv.__cancel = () => { if (pan) { pan = null; mv.classList.remove('panning'); } if (ghost) { ghost.remove(); ghost = null; } if (drag && drag.m && drag.o && (drag.type === 'move' || drag.type === 'resize')) { Object.assign(drag.m, drag.o); renderMarks(pi); } drag = null; clearLineGhost(); };   // beta:兩指手勢時取消
   const pt = (e, r, pg) => ({ x: (e.clientX - r.left) * pg.W / r.width, y: (e.clientY - r.top) * pg.H / r.height });
   const mpill = { d: null, show(pg, b, txt) { if (!this.d) { this.d = el('div', 'cpill'); mv.append(this.d); } this.d.style.left = b.x0 / pg.W * 100 + '%'; this.d.style.top = b.y1 / pg.H * 100 + '%'; this.d.textContent = txt; }, hide() { if (this.d) { this.d.remove(); this.d = null; } } };
   mv.addEventListener('click', (e) => { const b = e.target.closest('.fmt'); if (b) { e.stopPropagation(); mkFmtToggle(); } });
@@ -4199,11 +4210,11 @@ function bindMarkLayer(mv, pi) {
         const hadSel = !!(S.selMark || S.multi.length || editNode || S.actCell); e.preventDefault(); const k = pg.W / r.width, c = nearCell(p, k), st = p;
         selectMark(null); if (S.actCell) S.actCell = null;   // 撳空白位置 / 撳格:取消選取所有物件
         let gh = null, last = p;
-        const mvH = (ev) => { if (c) return; last = pt(ev, r, pg); if (!gh && Math.hypot(last.x - st.x, last.y - st.y) > 6 * k) { gh = el('div', 'mk-ghost'); mv.append(gh); }
+        const mvH = (ev) => { if (c || S.pinched) { if (gh) { gh.remove(); gh = null; } return; } last = pt(ev, r, pg); if (!gh && Math.hypot(last.x - st.x, last.y - st.y) > 6 * k) { gh = el('div', 'mk-ghost'); mv.append(gh); }
           if (gh) Object.assign(gh.style, { left: (Math.min(st.x, last.x) / pg.W * 100) + '%', top: (Math.min(st.y, last.y) / pg.H * 100) + '%', width: (Math.abs(last.x - st.x) / pg.W * 100) + '%', height: (Math.abs(last.y - st.y) / pg.H * 100) + '%' }); };
         const up = (ev) => { window.removeEventListener('pointerup', up); window.removeEventListener('pointermove', mvH); if (gh) { gh.remove(); gh = null; }
           const q = pt(ev, r, pg), far = Math.hypot(q.x - st.x, q.y - st.y) > 8 * k;
-          S.hov = null; renderHints(pi);
+          S.hov = null; renderHints(pi); if (S.pinched) return;
           if (c) { if (!far) openCell(pi, c); return; }
           if (!far) { if (!hadSel) { pending = textTpl(defText()); placePending(pi, st, null).then(() => setPending(null)); } return; }   // beta:單撳空白位置:有嘢揀住就取消選取,冇就加入文字
           pending = Math.abs(q.y - st.y) / pg.vp.scale > 40 ? textTpl({ ...defText(), text: '', fs: 12, bc: '', bw: 1, box: true }) : textTpl({ ...defText(), text: '', fs: 12, bc: '', field: true }); placePending(pi, st, q); };   // beta:拖得高(> 40pt)= 多行文字方塊(冇框),矮 = 單行文字欄
