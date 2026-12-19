@@ -7,6 +7,10 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.includes('/lite/')) return;   // NXPDF-Lite 有自己嘅 service worker 同快取
+  if (u.pathname.endsWith('/beta.html')) {   // beta:網絡優先,改咗即刻見到;離線先用快取
+    e.respondWith(caches.open(CACHE).then((c) => fetch(r).then((res) => { if (res && res.ok) c.put(r, res.clone()); return res; }).catch(() => c.match(r, { ignoreSearch: true }))));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const hit = await c.match(r, { ignoreSearch: true });
     const net = fetch(r).then((res) => { if (res && res.ok) c.put(r, res.clone()); return res; }).catch(() => hit);
